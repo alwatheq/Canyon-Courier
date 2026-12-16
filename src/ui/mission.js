@@ -6,6 +6,7 @@ import { FlightView } from './flightview.js';
 import { workedSample } from '../game/numbers.js';
 import { createRng, hashSeed } from '../sim/rng.js';
 import { numeric, choice } from './beats.js';
+import { drone, scene } from '../game/content/common.js';
 
 export class MissionScreen {
   constructor(app, chapter, mission) {
@@ -51,6 +52,8 @@ export class MissionScreen {
     };
     this.buildPips();
     this.explain();
+    // A calm default scene so beats that start with a question still show the canyon.
+    this.fv.setup({ cfg: drone({ ctrl: { Kp: 4, Kd: 2 }, target: { r0: 2 }, init: { y: 2 }, duration: 6 }), scene: scene(), ghost: false });
     this.show(0);
   }
 

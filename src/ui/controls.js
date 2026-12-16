@@ -16,8 +16,9 @@ export class ParamPanel {
     this.cfg = JSON.parse(JSON.stringify(cfg));
     this.initial = JSON.parse(JSON.stringify(cfg));
     this.history = [];
-    for (const p of spec.params || []) this.addParam(typeof p === 'string' ? { id: p } : p);
+    // Structural choices first: they are usually the decision the mission is about.
     for (const c of spec.choices || []) this.addChoice(typeof c === 'string' ? { id: c } : c);
+    for (const p of spec.params || []) this.addParam(typeof p === 'string' ? { id: p } : p);
     if ((spec.params || []).length || (spec.choices || []).length) {
       const tools = h('div.param-tools', {},
         h('button.btn.small', { type: 'button', onclick: () => this.undo(), title: 'Undo last change' }, '↶ Undo'),

@@ -10,7 +10,7 @@ import { getPath } from '../game/params.js';
 
 const resolve = (v, ctx, ...rest) => (typeof v === 'function' ? v(ctx, ...rest) : v);
 
-function continueBtn(api, label = 'Continue →') {
+export function continueBtn(api, label = 'Continue →') {
   const b = h('button.btn.primary.continue', { type: 'button', onclick: () => api.next() }, label);
   setTimeout(() => b.focus({ preventScroll: true }), 50);
   return b;

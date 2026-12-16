@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import { CHAPTERS } from '../src/game/content/index.js';
 import { createSim } from '../src/sim/engine.js';
 import { createRng, hashSeed } from '../src/sim/rng.js';
-import { PARAMS, getPath, setPath } from '../src/game/params.js';
+import { PARAMS, CHOICES, getPath, setPath } from '../src/game/params.js';
+import { cfgDiff } from '../src/ui/beats.js';
 
 const resolve = (v, ctx, ...a) => (typeof v === 'function' ? v(ctx, ...a) : v);
 
@@ -33,6 +34,12 @@ function grid(setup) {
     for (let i = 0; i <= n; i += stride) vals.push(Math.round((P.min + i * P.step) * 1e6) / 1e6);
     axes.push({ path: P.path, vals });
   }
+  // Choices (windup protection, derivative source, …) are searched too.
+  for (const c of setup.choices || []) {
+    const o = typeof c === 'string' ? { id: c } : c;
+    const C = { ...CHOICES[o.id], ...o };
+    axes.unshift({ path: C.path, vals: (C.options || []).map((x) => x[0]) });
+  }
   const combos = [[]];
   for (const ax of axes) { const next = []; for (const c of combos) for (const v of ax.vals) next.push([...c, [ax.path, v]]); combos.splice(0, combos.length, ...next); }
   return combos;
@@ -41,8 +48,9 @@ function grid(setup) {
 function playFly(spec, ctx) {
   const setup = resolve(spec.setup, ctx);
   const base = JSON.parse(JSON.stringify(setup.cfg));
+  const prep = (cfg) => { const c = JSON.parse(JSON.stringify(cfg)); if (setup.mutate) setup.mutate(c); return c; };   // what FlightView flies
   // The untouched starting tune
-  const first = runCfg(base, { stopWhen: setup.stopWhen }).run;
+  const first = runCfg(prep(base), { stopWhen: setup.stopWhen }).run;
   ctx.runs.push(first); ctx.lastRun = first;
   const firstRes = spec.check(first, ctx);
   const passes = firstRes.ok ? [first] : [];
@@ -54,7 +62,7 @@ function playFly(spec, ctx) {
     const cfg = JSON.parse(JSON.stringify(base));
     for (const [path, v] of combo) setPath(cfg, path, v);
     if (setup.stopWhen) continue;   // manual flights are checked separately
-    const { run } = runCfg(cfg);
+    const { run } = runCfg(prep(cfg));
     ctx.runs.push(run); ctx.lastRun = run;
     const res = spec.check(run, ctx);
     if (res.ok && (!spec.distinct || !distinct.has(keyOf(cfg)))) { passes.push(run); distinct.add(keyOf(cfg)); }
@@ -76,10 +84,10 @@ function manualPilot(setup, check) {
 }
 
 for (const ch of CHAPTERS) {
-  for (const m of ch.missions) {
-    test(`content ${ch.num}.${m.id}: every beat is solvable and graded from data`, () => {
-      const rng = createRng(hashSeed(m.id, 0));
-      const ctx = { vars: m.vars ? m.vars(rng) : {}, runs: [], picks: {}, store: {}, rng, attempt: 0, flags: {} };
+  for (const m of ch.missions) for (const attempt of m.vars ? [0, 1, 2, 3] : [0]) {
+    test(`content ${ch.num ?? ch.id}.${m.id}${m.vars ? ` attempt ${attempt}` : ''}: every beat is solvable and graded from data`, () => {
+      const rng = createRng(hashSeed(m.id, attempt));
+      const ctx = { vars: m.vars ? m.vars(rng) : {}, runs: [], picks: {}, store: {}, rng, attempt, flags: {} };
       for (const [i, beat] of m.beats.entries()) {
         const spec = beat.spec;
         if (!spec) { ctx.store.explored = true; continue; }   // UI-only beats (dragging, matching)
@@ -119,6 +127,24 @@ for (const ch of CHAPTERS) {
           const t = spec.truth(run, ctx);
           const segs = Array.isArray(t[0]) ? t : [t];
           for (const s of segs) assert.ok(Number.isFinite(s[0]) && s[1] > s[0], `${where}: bad truth interval ${s}`);
+        } else if (beat.kind === 'explore') {
+          // every knob, changed alone to its test value, must be detected as a single change and produce a measured effect
+          const base = spec.base(); const baseRun = runCfg(base).run;
+          for (const k of spec.knobs) {
+            const cfg = JSON.parse(JSON.stringify(base)); setPath(cfg, k.path, k.test);
+            const d = cfgDiff(base, cfg); assert.equal(d.length, 1, `${where}: ${k.name} should be one change`);
+            const r = spec.classify(runCfg(cfg).run, baseRun);
+            assert.ok(Number.isFinite(r.peak) && r.text && !/NaN|undefined/.test(r.text), `${where}: ${k.name} → ${r.text}`);
+            assert.notEqual(r.text, spec.classify(baseRun, baseRun).text, `${where}: ${k.name} at ${k.test} shows no different behaviour`);
+          }
+        } else if (beat.kind === 'diagnose') {
+          const cs = spec.caseOf(ctx);
+          const run = runCfg(cs.cfg).run;
+          const obs = spec.experiments.map((ex) => ex.run(cs.cfg, run, null));
+          for (const o of obs) assert.ok(o.cls && !/NaN|undefined/.test(o.text), `${where}: ${o.text}`);
+          assert.ok(spec.causes.some((c) => c.id === cs.id));
+          assert.ok(!/NaN|undefined/.test(cs.why(run)));
+          ctx.store.diagObs = ctx.store.diagObs || {}; ctx.store.diagObs[cs.id] = obs.map((o) => o.cls).join('/');
         } else if (beat.kind === 'bridge') {
           if (spec.check) assert.ok(Number.isFinite(resolve(spec.check.value, ctx)));
         }

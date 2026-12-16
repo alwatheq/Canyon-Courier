@@ -131,7 +131,13 @@ export class Scope {
     if (lg.length) {
       const s = lg[Math.min(data.idx, lg.length - 1)];
       g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(s.t), top); g.lineTo(X(s.t), bottom); g.stroke();
-      this.readout.textContent = `t ${fmt(s.t, 2)} s · target ${fmt(s.r, 2)} · true ${fmt(s.y, 3)} · measured ${fmt(s.ym, 3)} · P ${fmt(s.P, 2)} · I ${fmt(s.I, 2)} · D ${fmt(s.D, 2)} · requested ${fmt(s.uRaw, 2)} · limited ${fmt(s.u, 2)}${Number.isFinite(s.F) ? ` · delivered ${fmt(s.F, 2)}` : ''} ${data.units?.u ?? 'N'}`;
+      // Only quote signals whose panel is on screen (hidden instruments stay hidden).
+      const pn = new Set(data.panels || ['height', 'terms', 'thrust']);
+      const parts = [`t ${fmt(s.t, 2)} s`, `target ${fmt(s.r, 2)}`, `true ${fmt(s.y, 3)}`];
+      if (!data.hideMeasured) parts.push(`measured ${fmt(s.ym, 3)}`);
+      if (pn.has('terms')) parts.push(`P ${fmt(s.P, 2)}`, `I ${fmt(s.I, 2)}`, `D ${fmt(s.D, 2)}`);
+      if (pn.has('thrust')) parts.push(`requested ${fmt(s.uRaw, 2)}`, `limited ${fmt(s.u, 2)}${Number.isFinite(s.F) ? ` · delivered ${fmt(s.F, 2)}` : ''} ${data.units?.u ?? 'N'}`);
+      this.readout.textContent = parts.join(' · ');
     }
   }
 

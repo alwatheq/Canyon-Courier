@@ -20,6 +20,8 @@ export function normalizeConfig(cfg = {}) {
     sensor: { noise: 0, bias: 0, res: 0, delay: 0, ...(cfg.sensor || {}) },
     actuator: { delay: 0, ...(cfg.actuator || {}) },
     target: { r0: 0, steps: [], ...(cfg.target || {}) },
+    // Planned changes known in advance (a scheduled pickup, a timed feedforward): applied at their sample.
+    schedule: clone(cfg.schedule || []),
     disturbances: clone(cfg.disturbances || []),
     weather: cfg.weather ? { ...cfg.weather } : null,
     seed: cfg.seed ?? 1,
@@ -82,6 +84,7 @@ export function createSim(cfgIn, eventsIn = []) {
   let yHist = [];                        // true y at past samples, for sensor delay
   let uActive = P.trim(params);
   let steps = clone(cfg.target.steps).sort((a, b) => a.t - b.t);
+  let sched = clone(cfg.schedule).sort((a, b) => a.t - b.t);
   let ground = false;
   const events = clone(eventsIn).sort((a, b) => a.k - b.k || (a.seq ?? 0) - (b.seq ?? 0));
   let evIndex = 0, seq = events.length;
@@ -121,6 +124,10 @@ export function createSim(cfgIn, eventsIn = []) {
   // Scheduled target steps from the config are applied as silent events at their sample.
   function targetFromSteps(t) {
     while (steps.length && steps[0].t <= t + 1e-9) { r = steps.shift().r; }
+    while (sched.length && sched[0].t <= t + 1e-9) {
+      const c = sched.shift(); setPath(c.path, c.value);
+      if (c.label) marks.push({ k, t: k * h, label: c.label, kind: c.kind ?? 'disturb' });
+    }
   }
 
   function inputAt(tSub) {
@@ -181,10 +188,10 @@ export function createSim(cfgIn, eventsIn = []) {
   function runAll() { while (step()); return api; }
 
   function snapshot() {
-    return clone({ k, params, ctrl, sensor, actuator, dists, x, st, rng: rng.state, r, aQueue, yHist, uActive, steps, ground, evIndex, logLen: log.length, fineLen: fine.length, marksLen: marks.length });
+    return clone({ k, params, ctrl, sensor, actuator, dists, x, st, rng: rng.state, r, aQueue, yHist, uActive, steps, sched, ground, evIndex, logLen: log.length, fineLen: fine.length, marksLen: marks.length });
   }
   function restore(s) {
-    ({ k, params, ctrl, sensor, actuator, dists, x, st, r, aQueue, yHist, uActive, steps, ground, evIndex } = clone(s));
+    ({ k, params, ctrl, sensor, actuator, dists, x, st, r, aQueue, yHist, uActive, steps, sched, ground, evIndex } = clone(s));
     rng.state = s.rng;
     log.length = s.logLen; fine.length = s.fineLen; marks.length = s.marksLen;
   }
