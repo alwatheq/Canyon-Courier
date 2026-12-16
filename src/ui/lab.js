@@ -88,7 +88,7 @@ export class LabScreen {
     });
     this.buildSide();
     const saved = this.app.progress.data.lab;
-    if (saved?.cfg) { const p = PRESETS.find((x) => x.id === saved.preset) || PRESETS[0]; this.presetSel.value = p.id; this.load(p, saved.cfg); }
+    if (saved?.cfg) { const p = PRESETS.find((x) => x.id === saved.preset) || PRESETS[0]; this.presetSel.value = p.id; this.load({ ...p, note: `Your saved Lab setup (started from “${p.name}”). The panel shows its current values; the preset description no longer applies.` }, saved.cfg); }
     else this.load(PRESETS[0]);
   }
 

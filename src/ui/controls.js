@@ -32,7 +32,8 @@ export class ParamPanel {
     const P = { ...PARAMS[o.id], ...o };
     const v0 = getPath(this.cfg, P.path) ?? P.min;
     const id = `param-${o.id}`;
-    const input = h('input.range', { type: 'range', min: P.min, max: P.max, step: P.step, value: v0, id, 'aria-label': `${P.name} ${P.sym}`, disabled: !!P.locked });
+    // step 'any' so fine (Shift) values show on the slider too; dragging still snaps to P.step.
+    const input = h('input.range', { type: 'range', min: P.min, max: P.max, step: 'any', value: v0, id, 'aria-label': `${P.name} ${P.sym}`, disabled: !!P.locked });
     const num = h('input.num', { type: 'number', min: P.min, max: P.max, step: P.strict ? P.step : (P.fine ?? P.step), value: v0, 'aria-label': `${P.name} value in ${P.unit || 'units'}`, disabled: !!P.locked });
     const bar = P.term ? h(`div.termbar.term-${P.term.toLowerCase()}`, { title: `${P.term} contribution now` }, h('span.fill'), h('span.zero'), h('span.val', {}, '0.0 N')) : null;
     const minus = h('button.btn.step', { type: 'button', 'aria-label': `Decrease ${P.name}`, disabled: !!P.locked }, '−');

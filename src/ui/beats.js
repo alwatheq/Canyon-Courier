@@ -38,7 +38,9 @@ export function hintBox(finding, api) {
 
 export function metricRow(label, a, b, unit = '', digits = 2, better = 'lower') {
   const d = Number.isFinite(a) && Number.isFinite(b) ? b - a : null;
-  const good = d === null ? '' : (better === 'lower' ? d < 0 : d > 0) ? 'better' : Math.abs(d) < 1e-9 ? '' : 'worse';
+  // 'closer0': a signed quantity (error) where smaller magnitude is better, whatever its sign.
+  const g = d === null ? null : better === 'closer0' ? Math.abs(a) - Math.abs(b) : better === 'lower' ? -d : d;
+  const good = g === null || Math.abs(g) < 1e-9 ? '' : g > 0 ? 'better' : 'worse';
   return h('tr', {}, h('th', {}, label), h('td', {}, Number.isFinite(a) ? fmt(a, digits, unit) : a ?? '—'), h('td', {}, Number.isFinite(b) ? fmt(b, digits, unit) : b ?? '—'), h(`td.${good}`, {}, d === null ? '—' : sgn(d, digits)));
 }
 
@@ -66,7 +68,7 @@ export function compareTable(A, B, o = {}) {
         metricRow('overshoot', sa.overshoot, sb.overshoot, '%', 1),
         metricRow('10–90 % rise', sa.rise, sb.rise, 's', 2),
         metricRow(`settle ±${fmt(band, 2)}`, sa.settled ? sa.settle : 'never', sb.settled ? sb.settle : 'never', 's', 2),
-        metricRow('final-window error', sa.finalError, sb.finalError, '', 3, 'lower'),
+        metricRow('final-window error', sa.finalError, sb.finalError, '', 3, 'closer0'),
         metricRow('∫|e| dt', sa.iae, sb.iae, '', 3),
         metricRow('saturated', sa.sat, sb.sat, 's', 2),
         metricRow('peak accel', sa.peakAccel, sb.peakAccel, 'm/s²', 2))));

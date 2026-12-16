@@ -85,7 +85,7 @@ export class ExpeditionScreen extends MissionScreen {
         ? `The storm closes the canyon in ${st.clock} hours. Deliver ${E.VIALS_TO_WIN} vials. Each leg offers routes: long and safe, or short and demanding. You may retune freely — only time is scarce. A failed leg costs its hours plus a penalty.`
         : `Leg ${st.leg + 1}. ${st.clock} hours left, ${E.VIALS_TO_WIN - st.delivered} vial${E.VIALS_TO_WIN - st.delivered === 1 ? '' : 's'} to go.`, 'point');
     // Keep the canyon calm while planning (no route is flown before commitment).
-    this.fv.setup({ cfg: offers[0] ? { ...offers[0].cfg, ctrl: { ...offers[0].cfg.ctrl, Kp: 4, Kd: 2 }, init: { y: offers[0].contract.r }, target: { r0: offers[0].contract.r }, disturbances: [], sensor: {}, actuator: {}, schedule: [] } : this.fv.session.cfg, scene: { time: 'day', band: { half: 0.1 } }, ghost: false, allowBranch: false });
+    this.fv.setup({ cfg: offers[0] ? { ...offers[0].cfg, ctrl: { ...offers[0].cfg.ctrl, Kp: 4, Kd: 2 }, init: { y: offers[0].contract.r }, target: { r0: offers[0].contract.r }, disturbances: [], sensor: {}, actuator: {}, schedule: [] } : this.fv.session.cfg, scene: { time: 'day', band: { half: 0.1 } }, ghost: false, allowBranch: false, showGap: false });
     const cards = offers.map((r) => {
       const nc = E.netCost(r), ok = E.affordable(this.st, r);
       return h(`article.route${ok ? '' : '.unaffordable'}`, { 'aria-label': `${r.name}, ${r.tier}` },

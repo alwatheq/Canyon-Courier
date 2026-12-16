@@ -17,6 +17,7 @@ kbd { font: 12px ui-monospace, Menlo, Consolas, monospace; background: var(--pan
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .small { font-size: 13px; color: var(--muted); }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.hero .row { margin-bottom: 10px; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* buttons */
@@ -222,6 +223,8 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
   .btn.small { min-height: 40px; }
   .screen.wide { display: block; height: auto; }
   .side { border-left: none; }
+  /* Controls scrolled or focused into view stop between the sticky canyon and the transport bar. */
+  .keeper-card :is(button, input, select, textarea, summary, canvas, table), .params :is(button, input) { scroll-margin-top: calc(var(--headH, 92px) + max(40vh, 230px) + 12px); scroll-margin-bottom: 140px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
