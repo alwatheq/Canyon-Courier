@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-ga-turn="leg">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title data-i18n="title"></title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<!-- The world fills the screen: the canyon leg above, the tuner's bench below. Actions are
+     hotspots on the dials and the line signs; the HUD is two thin bands. -->
+<div id="world" data-ga-world data-ga-art-stage>
+  <canvas id="stage"></canvas>
+  <div id="hotspots"></div>
+  <div id="bubbles" data-ga-feedback></div>
+</div>
+<header id="hud" class="band top" data-ga-hud>
+  <div class="ga-hud">
+    <h1 data-ga-copy="title" data-i18n="title"></h1>
+  </div>
+  <p class="ga-hud" id="goal" data-ga-goal data-ga-hud="critical"></p>
+  <div class="ga-hud" id="legs"></div>
+  <div class="ga-hud meter" id="clock" data-ga-meter="clock" data-ga-min="0" data-ga-max="15"
+    data-ga-threshold="0" data-ga-fail="below">
+    <span data-ga-meter-label data-i18n="hud.clock"></span> <span id="clock-value"></span>
+    <strong id="clock-warning" data-ga-warning hidden data-i18n="hud.clockWarning"></strong>
+  </div>
+  <div class="ga-hud meter" id="broken" data-ga-meter="broken" data-ga-min="0" data-ga-max="4"
+    data-ga-threshold="4" data-ga-fail="above">
+    <span data-ga-meter-label data-i18n="hud.broken"></span> <span id="broken-value"></span>
+    <strong id="broken-warning" data-ga-warning hidden data-i18n="hud.brokenWarning"></strong>
+  </div>
+  <div class="ga-hud" id="delivered"></div>
+  <p class="ga-hud" id="result" hidden></p>
+</header>
+<!-- The PID law itself. Each term lights up by how hard it is pushing right now. -->
+<div id="equation" class="ga-hud" data-ga-hud="reference" aria-live="off">
+  <span data-i18n="eq.thrust"></span> =
+  <span class="term" id="term-p"><b>Kp</b> &times; <span data-i18n="eq.error"></span><i></i></span> +
+  <span class="term" id="term-i"><b>Ki</b> &times; <span data-i18n="eq.sum"></span><i></i></span> +
+  <span class="term" id="term-d"><b>Kd</b> &times; <span data-i18n="eq.rate"></span><i></i></span>
+</div>
+<aside id="forecast" class="ga-hud" data-ga-hud="reference"></aside>
+<p id="turns" class="ga-hud" data-ga-limit="3/3" data-ga-limit-state="turns" data-ga-limit-max="turnsMax"></p>
+<footer class="band bottom">
+  <section data-ga-history-container hidden></section>
+  <div id="hud-actions"></div>
+  <button class="ga-button toggles" id="school-open" type="button"></button>
+  <button class="ga-button" id="mute" type="button" data-ga-ui="mute" data-ga-audio="mute" aria-pressed="false"></button>
+  <button class="ga-button" id="pause" type="button"></button>
+</footer>
+<div class="ga-toast" id="ceremony" aria-live="polite"></div>
+<script src="ga-kernel.js"></script>
+<script src="rules.js"></script>
+<script src="i18n.js"></script>
+<script src="school.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
