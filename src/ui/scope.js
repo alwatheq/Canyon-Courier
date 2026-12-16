@@ -73,7 +73,7 @@ export class Scope {
       if (id === 'F' && data.plant === 'thermal') continue;
       const on = this.isOn(id);
       const b = h('button.chip', { type: 'button', 'aria-pressed': String(on), title: 'Click: show/hide · Double-click: solo', 'data-signal': id },
-        h('span.swatch', { style: { borderTopColor: s.color, borderTopStyle: s.dash.length ? (s.dash[0] <= 2 ? 'dotted' : 'dashed') : 'solid' } }), s.label);
+        h('span.swatch', { style: { borderTopColor: s.color, borderTopStyle: s.dash.length ? (s.dash[0] <= 2 ? 'dotted' : 'dashed') : 'solid' } }), data.plant === 'thermal' && id === 'y' ? 'true temperature' : s.label);
       b.addEventListener('click', (e) => { if (e.detail > 1) return; if (this.hidden.has(id)) this.hidden.delete(id); else this.hidden.add(id); this.solo = null; this.draw(true); });
       b.addEventListener('dblclick', () => { this.solo = this.solo === id ? null : id; this.draw(true); });
       b.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); this.solo = this.solo === id ? null : id; this.draw(true); } });
@@ -116,7 +116,7 @@ export class Scope {
     // time axis
     g.fillStyle = 'rgba(246,234,216,0.75)'; g.textAlign = 'center'; g.textBaseline = 'top';
     const stepT = dur > 120 ? 30 : dur > 40 ? 10 : dur > 12 ? 2 : 1;
-    for (let t = 0; t <= dur + 1e-9; t += stepT) if (X(t) < R - 62) g.fillText(`${fmt(t, 0)}`, X(t), bottom + 4);
+    for (let t = 0; t <= dur + 1e-9; t += stepT) if (X(t) < R - 100) g.fillText(`${fmt(t, 0)}`, X(t), bottom + 4);
     g.textAlign = 'right'; g.fillText(`${fmt(dur, 0)} s · time →`, R, bottom + 4);
     // selection
     if (this.selection) { g.fillStyle = 'rgba(255,210,122,0.16)'; g.fillRect(X(this.selection[0]), top, X(this.selection[1]) - X(this.selection[0]), bottom - top); g.strokeStyle = PAL.target; g.strokeRect(X(this.selection[0]), top, X(this.selection[1]) - X(this.selection[0]), bottom - top); }

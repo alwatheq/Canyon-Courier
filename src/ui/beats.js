@@ -113,6 +113,10 @@ export function fly(spec) {
           } else if (passedOnce) feedback.append(continueBtn(api));
           else if (spec.distinct) feedback.append(h('p', {}, spec.distinct.prompt ?? 'Now find a different tune that also passes.'));
           announce(res.msg ?? 'Delivered');
+        } else if (res.pending) {
+          // Part of a multi-flight task (e.g. bracketing a boundary): progress, not failure.
+          feedback.append(h('p', {}, res.msg));
+          if (passedOnce) feedback.append(continueBtn(api));
         } else {
           audio.cue('fail'); fv.mood = 'wince';
           if (spec.record === 'transfer' && attempts === 1) api.record('transfer', false);

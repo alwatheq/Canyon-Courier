@@ -24,6 +24,7 @@ export const PARAMS = {
   bias: { path: 'sensor.bias', name: 'Sensor bias', sym: 'β', unit: 'm', min: -0.5, max: 0.5, step: 0.01, fine: 0.002, group: 'Sensor', help: 'Constant offset: the altimeter reads this much high.' },
   res: { path: 'sensor.res', name: 'Sensor resolution', sym: 'q', unit: 'm', min: 0, max: 0.2, step: 0.005, fine: 0.001, group: 'Sensor', help: 'Quantisation step of the altimeter reading.' },
   sdelay: { path: 'sensor.delay', name: 'Sensor delay', sym: 'θs', unit: 's', min: 0, max: 0.3, step: 0.01, fine: 0.01, group: 'Sensor', help: 'Measurement transport delay (rounded to whole samples).' },
+  fdist: { path: 'meta.f', name: 'Gust frequency', sym: 'f', unit: 'Hz', min: 0.05, max: 5, step: 0.05, fine: 0.01, group: 'Weather', help: 'Frequency of the sinusoidal storm gust.' },
   delay: { path: 'actuator.delay', name: 'Relay delay', sym: 'θ', unit: 's', min: 0, max: 0.3, step: 0.01, fine: 0.001, group: 'Plant', help: 'Pure transport delay between the controller command and the motor.' },
 };
 
@@ -40,4 +41,5 @@ export const CHOICES = {
 
 export function getPath(cfg, path) { return path.split('.').reduce((o, k) => o?.[k], cfg); }
 export function setPath(cfg, path, v) { const [a, b] = path.split('.'); cfg[a] = { ...(cfg[a] || {}), [b]: v }; return cfg; }
+// structure / schedule / handover choices used by chapter 12 are in CHOICES above.
 export function quantize(v, step, min, max) { const q = Math.round((v - min) / step) * step + min; return Math.max(min, Math.min(max, Math.round(q * 1e6) / 1e6)); }

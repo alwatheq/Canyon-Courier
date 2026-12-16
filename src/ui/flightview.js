@@ -10,7 +10,7 @@ import { getPath } from '../game/params.js';
 import { PLANTS } from '../sim/plants.js';
 import { audio } from './audio.js';
 
-const SPEEDS = [0.1, 0.25, 0.5, 1, 2, 4];
+const SPEEDS = [0.1, 0.25, 0.5, 1, 2, 4, 10, 30, 60];
 
 export class FlightView {
   constructor(root, opts = {}) {
@@ -98,6 +98,9 @@ export class FlightView {
     this.manual = !!o.manual;
     this.manualPad.hidden = !this.manual;
     this.session.load(this.currentCfg(), { freeze: o.freeze || null, label: o.label, keepGhost: !!o.keepGhost, stopWhen: o.stopWhen || null });
+    // Slow plants (the heated case evolves over minutes) default to a faster playback.
+    const sp = o.speed ?? (this.session.cfg.plant === 'thermal' ? 30 : 1);
+    this.session.setSpeed(sp); this.speedSel.value = String(sp);
     if (!o.keepGhost) this.session.ghost = null;
     this.freshBtn.hidden = !this.o.allowFresh;
     this.branchBtn.hidden = !this.o.allowBranch;

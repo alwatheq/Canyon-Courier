@@ -84,7 +84,15 @@ export function coach(run, o = {}) {
 
   // 5. Sustained oscillation
   const osc = M.oscillation(log, r1, { t0: Math.min(1, log.at(-1).t / 4), minAmp: band / 2 });
-  if (osc.sustained) out.push({
+  // A periodic disturbance forces a steady swing even in a stable loop: that is not instability.
+  const forced = (cfg.disturbances || []).some((d) => d.type === 'sine' || d.type === 'sensorSine');
+  if (forced && osc.sustained) out.push({
+    id: 'forced', t: log.at(-1).t - osc.period, weight: 3,
+    text: `Kestrel swings every ${fmt(osc.period, 2)} s because the storm pushes every ${fmt(osc.period, 2)} s: this is the forced response of a stable loop, not instability. How much of the push gets through depends on |Y/L| at that frequency.`,
+    hints: ['Compare the swing period with the gust frequency.', 'Look up the gust frequency on the Bode plot of the load response.'],
+    solution: 'More loop gain at the gust frequency (Kp, Ki) shrinks |S| there and the swing with it — at a cost in noise and margin.',
+  });
+  else if (osc.sustained) out.push({
     id: 'oscillation', t: log.at(-1).t - osc.period, weight: 4.5,
     text: `At the end it is still swinging every ${fmt(osc.period, 2)} s and the swings are ${osc.growing ? 'growing' : 'not shrinking'} (ratio ${fmt(osc.ratio, 2)}). What in the loop arrives too late to stop each swing?`,
     hints: [`Compare the timing of the P trace with the true height near the last peaks.`, `Motor lag, delay and slow sampling all add phase lag; high gain makes the loop respond to stale information.`],
