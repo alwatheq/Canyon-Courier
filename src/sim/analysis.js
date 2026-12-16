@@ -188,6 +188,9 @@ export function bode(kind, params, ctrl, { wMin = 0.05, wMax = 300, n = 240, del
     ph += unwrap; prev = ph;
     pts.push({ w, magL: C.abs(r.L), phL: ph, magS: C.abs(r.S), magT: C.abs(r.T), magYd: C.abs(r.Yd), magYr: C.abs(r.Yr) });
   }
+  // Anchor the unwrapped phase at the low-frequency end: a loop with up to two integrators starts
+  // between about −270° and +60°. atan2 alone can report −184° as +176°, which shifts every margin.
+  if (pts.length) { let sh = 0; while (pts[0].phL + sh > 60) sh -= 360; while (pts[0].phL + sh <= -300) sh += 360; if (sh) for (const q of pts) q.phL += sh; }
   return pts;
 }
 

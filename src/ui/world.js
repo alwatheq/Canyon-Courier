@@ -425,9 +425,9 @@ export class World {
     tri(pinned === 'high' ? top : pinned === 'low' ? bot : Yg(s.uRaw), false, pinned ? PAL.danger : PAL.target, false);
     g.font = '10px system-ui, sans-serif'; g.fillStyle = PAL.ink; g.textAlign = 'center'; g.textBaseline = 'top';
     g.fillText(`${fmt(uMax, 0)} ${view.units?.u ?? 'N'}`, x + 12, bot + 6);
-    g.fillText('thrust', x + 12, bot + 16);
+    g.fillText(view.plant === 'winch' ? 'torque' : view.plant === 'thermal' ? 'heater' : 'thrust', x + 12, bot + 16);
     if (pinned) { g.fillStyle = PAL.danger; g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = 'bold 11px system-ui, sans-serif'; g.fillText(`asks ${fmt(s.uRaw, 1)}`, x - 4, pinned === 'high' ? top + 8 : bot - 8); }
-    this.hot.push({ id: 'gauge', x: x - 2, y: top - 4, w: 30, h: bot - top + 8, label: 'thrust gauge' });
+    this.hot.push({ id: 'gauge', x: x - 2, y: top - 4, w: 30, h: bot - top + 8, label: view.plant === 'winch' ? 'torque gauge' : view.plant === 'thermal' ? 'heater gauge' : 'thrust gauge' });
   }
 
   keeper(x, y, mood, now, still) {
