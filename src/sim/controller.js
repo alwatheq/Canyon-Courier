@@ -35,6 +35,7 @@ export const CTRL_DEFAULTS = Object.freeze({
   KpO: 2, KiO: 0, vMax: 2.5, KpV: 4, KiV: 4,
   manualDelta: 0,          // manual mode: command above/below hover bias
   bumpless: true,          // manual→auto: preload I so the command does not jump
+  bug: null,               // chapter 7 repair puzzle: 'noH' = integral update missing its h factor
 });
 
 export function createCtrlState() {
@@ -44,7 +45,7 @@ export function createCtrlState() {
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 
 function integrate(c, st, key, gain, e, uRaw, u, uMin, uMax) {
-  const h = c.h;
+  const h = c.bug === 'noH' ? 1 : c.h;   // the bug: I += Ki·e, as if every sample were one second
   if (c.aw === 'backcalc') st[key] += h * (gain * e + c.Kaw * (u - uRaw));
   else if (c.aw === 'conditional') {
     const inc = h * gain * e;
