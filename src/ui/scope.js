@@ -116,8 +116,8 @@ export class Scope {
     // time axis
     g.fillStyle = 'rgba(246,234,216,0.75)'; g.textAlign = 'center'; g.textBaseline = 'top';
     const stepT = dur > 120 ? 30 : dur > 40 ? 10 : dur > 12 ? 2 : 1;
-    for (let t = 0; t <= dur + 1e-9; t += stepT) g.fillText(`${fmt(t, 0)}`, X(t), bottom + 4);
-    g.textAlign = 'right'; g.fillText('time (s)', R, bottom + 4);
+    for (let t = 0; t <= dur + 1e-9; t += stepT) if (X(t) < R - 62) g.fillText(`${fmt(t, 0)}`, X(t), bottom + 4);
+    g.textAlign = 'right'; g.fillText(`${fmt(dur, 0)} s · time →`, R, bottom + 4);
     // selection
     if (this.selection) { g.fillStyle = 'rgba(255,210,122,0.16)'; g.fillRect(X(this.selection[0]), top, X(this.selection[1]) - X(this.selection[0]), bottom - top); g.strokeStyle = PAL.target; g.strokeRect(X(this.selection[0]), top, X(this.selection[1]) - X(this.selection[0]), bottom - top); }
     for (const sg of data.answerSegments || []) { g.strokeStyle = PAL.ok; g.setLineDash([4, 3]); g.lineWidth = 1.5; g.strokeRect(X(sg[0]), top + 1, X(sg[1]) - X(sg[0]), bottom - top - 2); g.setLineDash([]); }

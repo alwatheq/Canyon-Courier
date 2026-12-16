@@ -381,14 +381,16 @@ export class World {
 
   gapArrow(x, y, yt, gap, view) {
     const g = this.g;
-    if (Math.abs(yt - y) < 3) { g.fillStyle = PAL.target; g.font = 'bold 12px system-ui, sans-serif'; g.textAlign = 'left'; g.fillText(`gap ${sgn(gap, 2)} ${view.units?.y ?? 'm'}`, x - 70, y - 22); return; }
+    if (Math.abs(yt - y) < 3) { g.fillStyle = PAL.target; g.font = 'bold 12px system-ui, sans-serif'; g.textAlign = 'left'; g.fillText(`gap ${sgn(gap, 2)} ${view.units?.y ?? 'm'}`, x - 70, y + 30); return; }
     const gx = x - 34;
     g.strokeStyle = PAL.target; g.fillStyle = PAL.target; g.lineWidth = 2.5;
     g.beginPath(); g.moveTo(gx, y); g.lineTo(gx, yt); g.stroke();
     const dir = yt < y ? -1 : 1;
     g.beginPath(); g.moveTo(gx, yt); g.lineTo(gx - 5, yt - 8 * dir); g.lineTo(gx + 5, yt - 8 * dir); g.closePath(); g.fill();
     g.font = 'bold 12px system-ui, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
-    g.fillText(`gap ${sgn(gap, 2)}`, gx - 6, (y + yt) / 2);
+    const txt = `gap ${sgn(gap, 2)}`, tw = g.measureText(txt).width;
+    if (gx - 6 - tw < 60) { g.textAlign = 'left'; g.fillText(txt, gx + 8, (y + yt) / 2); }   // no room left of the arrow
+    else g.fillText(txt, gx - 6, (y + yt) / 2);
     this.hot.push({ id: 'gap', x: gx - 70, y: Math.min(y, yt) - 4, w: 76, h: Math.abs(yt - y) + 8, label: 'gap arrow' });
   }
 

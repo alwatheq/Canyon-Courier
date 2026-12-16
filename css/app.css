@@ -227,3 +227,15 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* ---- Lab ---------------------------------------------------------------------------------- */
+.lab .preset { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.lab .preset select, .lab-pane select { background: var(--panel2); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font: inherit; max-width: 100%; }
+.btn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 6px 0; }
+.lab-pane h3 { font-size: 14px; margin: 12px 0 6px; }
+.lab-pane .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+.lab-pane .num { width: 80px; }
+canvas.plot { width: 100%; height: 230px; display: block; border: 1px solid var(--line); border-radius: 6px; margin: 8px 0; }
+canvas.plot.square { height: 220px; }
+.warn { color: #ffcf9a; }
+.compare table.metrics, .lab-pane table.metrics { width: 100%; }
