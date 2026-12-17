@@ -81,6 +81,9 @@ kbd { font: 12px ui-monospace, Menlo, Consolas, monospace; background: var(--pan
 .pips li.now { border-color: var(--gold); color: var(--gold); }
 .mbody { display: grid; grid-template-columns: minmax(0, 1fr) 390px; min-height: 0; }
 .fv-root { min-height: 0; }
+.mbody.no-stage { grid-template-columns: minmax(0, 1fr); }
+.mbody.no-stage .fv-root { display: none; }
+.mbody.no-stage .keeper-card { width: 100%; max-width: 760px; margin-inline: auto; }
 .keeper-card { background: var(--panel); border-inline-start: 1px solid var(--line); padding: 12px 14px; overflow: auto; min-height: 0; }
 .keeper-head { display: flex; gap: 8px; align-items: center; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); margin-bottom: 6px; }
 .lantern { width: 12px; height: 16px; border-radius: 3px; background: var(--gold); box-shadow: 0 0 12px var(--gold); }

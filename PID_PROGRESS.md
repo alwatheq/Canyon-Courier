@@ -21,7 +21,11 @@ Branch: `claude/gracious-turing-0z4aee` · Brief: `Canyon-Courier-Claude.md`
 | 4 | Practical engineering (ch 5–8 + casebook) | done (d15f5e7) |
 | 5 | Advanced engineering (ch 9–12) | done (5281c9c) |
 | 6 | Independent performance (Expedition, exam, teach-back) | done (4d0d046) |
-| 7 | Release review (browser suite, verify script, README, instruction tests, fixes) | done (this commit) |
+| 7 | Release review (browser suite, verify script, README, instruction tests, fixes) | done (15dddd7, merged as PR #1) |
+| 8 | Arabic RTL game, LaTeX (KaTeX) math everywhere | done (b24443d) |
+| 9 | Foundations, fundamentals-first rewrite of ch 1–4, glossary + math primer | done (b24443d) |
+| 10 | Book-structured curriculum (Åström & Hägglund 1995): parts, 9 new chapters, regression tests | done (this commit) |
+| 11 | Arabic Lab/Expedition/exam, browser suite in Arabic, docs | done (this commit) |
 
 ## Acceptance checks
 
@@ -160,6 +164,62 @@ the printed output). "Inspected" means I looked at the screenshot myself; no hum
   - `npm run verify` → benchmark 13/13 PASS; `node --test tests/*.test.mjs` 138 pass, 0 fail; browser
     checks 16 passed, 0 failed → "verify: benchmark 13/13, tests pass, browser pass → OK".
 
+### M8 — Arabic RTL and KaTeX (commit b24443d)
+- Request (second round): equations in LaTeX; assume only derivatives and integrals; follow Åström &
+  Hägglund, *PID Controllers* (2nd ed.); whole game in Arabic following `.claude/skills/arabiya-engine`.
+- `html lang="ar" dir="rtl"`; IBM Plex Sans Arabic and KaTeX vendored (offline). Rich text `$…$`,
+  `$$…$$`, `**…**` rendered by `rich()`. Canvases, plots and number fields stay LTR; signs get U+200E.
+- Bug found by screenshots: `rich()` reused a global regex across a recursive call and hung any page with
+  bold text. Fixed with a local regex.
+
+### M9 — foundations (commit b24443d)
+- New first chapter (open loop, on/off with hysteresis, first-order step), calibrated in the simulator
+  (42 W holds 15.00 °C; the 6 W wind drops it to 12.02 °C; hysteresis 0.4–0.7 keeps ≤ 10 switches).
+- Chapters 1–4 rewritten fundamentals-first: Newton's law as an ODE, exponential decay checked by
+  differentiation, damping ratio from the characteristic equation, Riemann-sum integral, Routh bound on
+  Ki (12.8 lag-free; ≈ 11.1 with motor lag and filter, measured 11.12 in the discrete sim).
+- Glossary and math primer (`src/ui/reference.js`).
+
+### M10 — book-structured curriculum (this commit)
+- Six parts following the book (PID controller ch. 3, models ch. 2, design ch. 4–5, auto-tuning ch. 6,
+  paradigms ch. 7) plus foundations. Nine new chapters: controller forms, step-response areas, relay /
+  ultimate point, Ziegler–Nichols, lambda tuning, Kappa-Tau, auto-tuning and diagnosis, override /
+  split range, interacting loops and RGA. 23 chapters, 79 missions.
+- Written by three subagents from a shared brief and per-chapter digests of the book; reviewed, rendered
+  and integrated here. New simulator features: relay controller mode, process plant
+  `K e^{-sL}/(1+sT)^n`, override structure (selector, tracking), valve stiction, a 2×2 process.
+- Regression tests: `tests/book.test.mjs`, `book-pid.test.mjs`, `book-auto.test.mjs`,
+  `book-design.test.mjs` pin the book's worked examples (e.g. Ex. 4.1 L = 0.806, a = 0.218, tuning
+  5.50/1.61/0.403; K_u = 8, T_u = 3.63 on 1/(s+1)^3; Ex. 5.2/5.3 Kappa-Tau numbers; λ-PI IE = Kp(L+λT)
+  within 0.5 %).
+- Book misprints found while reproducing numbers, each stated in the lesson with the corrected value:
+  Cohen–Coon PI 0.92 → 0.092 (with 0.92 the loop has Ms ≈ 34); Ex. 4.2 Td 0.44 → 0.45 (Ms 2.13);
+  "Ms ≈ 2 − λT/L" wrong beyond small λT/L; Ex. 2.7 values rounded (exact 1.1167, 3.04, 4.96). Others
+  noted in the digests: Rosenbrock example and transmission zero, Table 2.1 τ approximate.
+- Correction: the relay estimate K_u ≈ 7.80 in `tests/book.test.mjs` is a fine-step simulation value,
+  not a number printed in the book (the book gives the formula, eq. 2.36). An earlier note said
+  otherwise.
+- Lesson fix: an opening info beat now shows the scene of the mission's first flight instead of the
+  drone canyon (seen on the heated-case and process missions).
+- Display equations: a probe rendered every fixed `$$…$$` string at a 350 px panel width and found 24
+  that overflowed; all were split into `aligned`/`gathered` lines or tables. Re-run: 0 overflow.
+- Missions that never use the canyon stage (the four RGA missions, split range) set `noStage`: the
+  stage is hidden and the card widens, instead of showing an idle drone unrelated to the lesson.
+- Arabic text writes the book's authors as «أستروم وهاغلوند»; Latin names inside Arabic sentences were
+  reordered by the bidi algorithm and read wrongly.
+
+### M11 — Arabic Lab, Expedition, exam; checks; docs (this commit)
+- Lab, Expedition, exam, casebook and chapters 5–12 translated (subagents); browser suite rewritten to
+  select by Arabic text or data attributes.
+- Results after the last code change: `npm test` 288 pass, 0 fail; `npm run test:ui` 16 passed, 0 failed
+  (86 routes on desktop and phone without console errors, overflow, overlap or unnamed buttons; first
+  lesson by keyboard and touch; exam end to end on desktop and phone; Expedition; Lab); `npm run
+  verify` → "verify: benchmark 13/13, tests pass, browser pass → OK".
+- Screenshots inspected by eye: c1-light, c2-next, c4-toomuch derive, glossary, primer, f1-onoff,
+  f1-first, ov-limit, ar-areas, fo-weights, zn-freq, ka-tables, phone map/c2-peak/primer/la-synth.
+- Not done: the requested "ponytail" skill is not in this environment's plugin or skill catalog; work
+  proceeded without it. 3D was not built (see README limitations).
+
 ## Remaining limitations
 - No human playtests (script in README). Nothing here measures learning.
 - Linear analyses (Bode, FOPDT/SIMC) ignore limits and the floor; screens say so.
@@ -167,5 +227,7 @@ the printed output). "Inspected" means I looked at the screenshot myself; no hum
 - Cosmetic: tall floor rocks can hide the lower ruler; at 200 % zoom the flight stage is short and the
   drone sprite overlaps ruler labels; the transport bar stays visible on report screens; phone keeper
   card is dense.
-- The requested "ponytaill" skill does not exist in this environment; work proceeded without it.
+- The requested "ponytaill"/"ponytail" skill does not exist in this environment; work proceeded without it.
+- No native Arabic reviewer has read the text. The PPI controller is theory only; split range is computed,
+  not simulated as two actuators.
 

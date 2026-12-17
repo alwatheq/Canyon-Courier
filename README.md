@@ -1,8 +1,16 @@
 # Canyon Courier
 
-A browser game that teaches PID control by flying medicine up a storm canyon: from a first manual hover
-to step-test identification, stability boundaries, Bode margins and cascade control — then an
-Expedition and a final exam on a system you have never seen.
+A browser game, **in Arabic (right-to-left)**, that teaches PID control from first principles to
+professional practice. The learner is assumed to know only derivatives and integrals; everything else
+(differential equations, exponentials, complex numbers, Laplace, frequency response, sampling) is built
+on the way, with a searchable glossary and a math primer one click away. Every equation is typeset
+with KaTeX (vendored, offline).
+
+The curriculum follows the structure of Åström & Hägglund, *PID Controllers: Theory, Design, and
+Tuning* (2nd ed., 1995): the PID controller, process models, design and tuning, automatic tuning and
+diagnosis, and control paradigms. It is preceded by a foundations part. There are 23 chapters, 79 missions,
+a Lab, an Expedition and a final exam. Book numbers that the game reproduces are pinned by regression
+tests; where the book's printed number is wrong, the lesson says so and shows the corrected value.
 
 No dependencies, no build step. Node ≥ 18 to serve and test.
 
@@ -47,45 +55,66 @@ respected.
 
 ## The first 60 seconds
 
-1. The map opens with **Start flying →** focused. Press Enter (or tap it).
-2. *Into the light*: the keeper asks you to lift the vial into the lit band and let go "when you think
-   it will stop". Hold ↑ (or the ▲ pad) — Kestrel climbs. Let go: thrust returns to hover, but the drone
-   keeps coasting, slowed only by drag. Most first tries overshoot. Press R and try again.
-3. Stay in the light for one second and the mission completes; a window lights in the valley. Open
-   **Explain this flight**: *Show me* says what happened, *Show the numbers* works one sample under the
-   scope cursor, *Derive it* gives m·y″ = F − m·g − b·y′ and the coast distance v₀·m/b, with a new case
-   to check.
-4. **Next** takes you to *What should the autopilot look at?* — the signed gap, then your first Push (P)
-   gain.
+1. The map opens with **ابدأ الطيران ←** ("start flying") focused. Press Enter (or tap it).
+2. *الحلقة المفتوحة* (open loop): pick one fixed heater power that holds a medicine case at 15 °C all
+   night, with no measurement. 42 W works. Then a cold wind steals 6 W and the case drifts to 12 °C:
+   open loop cannot correct what it does not measure.
+3. *التشغيل والإطفاء* (on/off): a thermostat holds the temperature but chatters; choosing a switching
+   hysteresis trades relay wear against temperature ripple.
+4. *الثابت الزمني* (time constant): a tank step response introduces the gain K, the 63 % time T and one
+   Euler step of a differential equation, all checked on the simulated trace.
+5. Then *مدرسة التحويم* (hover school): fly the drone by hand, then hand it to a proportional controller.
 
 ## Where things are
 
-- **Flight School** (chapters 1–12 + the *Kestrel is low* casebook): the canyon map.
-- **Lab** (`#lab`): every plant (Kestrel, the heated medicine case, the cliff winch), all gains,
-  weather, sample time, limits, live events, A/B comparison, CSV/JSON export, and the analysis tab
-  (Bode of L/S/T continuous or sampled, pole maps, margins, critical gain). The brief's reference
-  experiment is the *Benchmark* preset.
+- **Flight School**: the map, grouped into six parts (الأبواب).
+- **Glossary** (`#glossary`, «المسرد» in the top bar): Arabic term, English term, symbol, plain
+  definition, link to the primer topic. Searchable.
+- **Math primer** (`#primer`, «تمهيد رياضي»): calculus refresher, differential equations, the
+  exponential, second-order systems, sinusoids, complex numbers, Laplace, transfer functions, poles,
+  frequency response, sampling; each with a worked plot. Deep links: `#primer/<topic>`.
+- **Lab** (`#lab`): every plant (drone, heated case, cliff winch, process `K e^{-sL}/(1+sT)^n`), all
+  gains, weather, sample time, limits, live events, A/B comparison, CSV/JSON export, analysis tab.
 - **Expedition** (`#expedition`) and **Final exam** (`#exam`): linked from the map.
 - Code: `src/sim/` (one deterministic simulator, metrics, analysis), `src/game/` (content, grading,
-  Expedition and exam rules), `src/ui/` (canyon, scope, controls, screens), `tests/`, `tools/`.
+  Expedition and exam rules), `src/ui/` (canyon, scope, controls, screens, `reference.js` for the
+  glossary and primer), `tests/`, `tools/`. Rich text: `$…$` inline math, `$$…$$` display, `**bold**`.
 
 ## Chapter-to-skill map
 
-| Ch | Title | Skill | Verified by |
+Chapters are numbered in play order. "Book" is the chapter of Åström & Hägglund (1995) the part draws on.
+
+| # | Chapter | Skill | Verified by |
 |---|---|---|---|
-| 1 | Hover school | Reference, measurement, error, command, disturbance; sign of a correction | manual hold in the band; gap-sign exploration; loop matching; first P flights compared |
-| 2 | The narrow gate | Rise, overshoot, settling, sustained oscillation; when more P hurts | predictions checked against flights; peak measured on the scope; segment marking |
-| 3 | The missing brake | Sign of D on ascent/descent; speed vs damping | first-arch contract (≤ 2.2 m, ±0.1 m for 1 s by 3 s) in the real sim; ghost A/B |
-| 4 | The heavy parcel | P-only offset, integral action, too much I | offset predicted (L/Kp) and measured; I value read from the log; fresh payload case |
-| 5 | The long climb | Saturation, windup, conditional / back-calculation | saturation stretch marked; windup recovery contract; seeded transfer wall |
-| 6 | Rain on the sensor | Noise vs motion, derivative kick, D source, filtering | gust-vs-rain segmentation; kick predictions; thrust-jitter limit; noise numeric |
-| 7 | The delayed relay | Lag, delay, sample period, resolution; a hand-computed update; missing-h bug | one-knob explorations measured; hand update vs logged u; repair flight |
-| 8 | The scheduled pickup | Feedforward, its limits, ramps, setpoint weighting | pickup flight with ff; wrong-estimate prediction; superposition prediction |
-| — | Casebook: Kestrel is low | Persistent force vs actuator limit vs sensor bias | the separating experiment is computed by simulating every experiment on every case |
-| 9 | The field engineer | Step-test FOPDT ID, SIMC, gain conventions, fresh-data validation | K, τ, θ from your step test; SIMC numbers; night flight on fresh data |
-| 10 | The stability boundary | Transfer function, poles, critical gain, continuous vs sampled | Routh prediction; bracket flights below/above; sampled-boundary prediction |
-| 11 | The storm spectrum | Bode, bandwidth, margins, S and T | sine-gust amplitudes vs |Yd|; rejection/noise/robustness tradeoff flight; margin numeric |
-| 12 | The chief engineer | Cascade, gain schedule, bumpless transfer, simplest sufficient controller | cascade contract; three-payload schedule test; handover flight; architecture choice from computed table |
+| | **Part 1: foundations** | | |
+| 1 | قبل الإقلاع: ما التحكم؟ | Open vs closed loop, on/off control and hysteresis, first-order step (K, T, Euler step) | open-loop power flight; hysteresis switch-count contract; K and T63 read from the trace |
+| 2 | مدرسة التحويم | Newton's law as an ODE, exponential decay, error, sign of a correction, first P | manual hold in the band; gap-sign exploration; first P flights compared |
+| | **Part 2: the PID controller** (book ch. 3) | | |
+| 3 | البوابة الضيقة | Rise, overshoot, settling, damping ratio from the characteristic equation | predictions checked against flights; peak measured on the scope |
+| 4 | الكابح المفقود | Derivative action, speed vs damping | first-arch contract in the real sim; ghost A/B |
+| 5 | الطرد الثقيل | P offset, integral action, Routh bound on Ki | offset predicted and measured; I read from the log; Ki bound checked |
+| 6 | صيغ المتحكم | Ideal/series/parallel forms and conversion, derivative filter, setpoint weights b and c | form conversion numerics; filter ripple vs IAE flight; weight flight |
+| 7 | الصعود الطويل | Saturation, windup, conditional integration, back-calculation | windup recovery contract; seeded transfer |
+| 8 | مطرٌ على الحساس | Noise, derivative kick, D on measurement, filtering | kick predictions; thrust-jitter limit |
+| 9 | المرحِّل المتأخر | Lag, delay, sample period, a hand-computed digital update | hand update vs logged u; repair flight |
+| | **Part 3: process models** (book ch. 2) | | |
+| 10 | مهندس الميدان | Step-test FOPDT identification, SIMC, validation on fresh data | K, τ, θ from your step test; night flight |
+| 11 | قراءة استجابة الخطوة | Tangent method, area method (A0, A1, T_ar), normalized dead time τ | areas computed from the trace by the trapezoid rule; book Ex. 2.7 reproduced |
+| 12 | حدّ الاستقرار | Transfer function, poles, critical gain, sampled boundary | Routh prediction; bracket flights |
+| 13 | المرحِّل يجد الحد | Ultimate gain and period, relay experiment, describing function, hysteresis | K_u = 8 on 1/(s+1)^3 exactly; relay estimate within 5 % |
+| | **Part 4: design and tuning** (book ch. 4–5) | | |
+| 14 | طيف العاصفة | Bode, bandwidth, margins, S and T | sine-gust amplitudes; tradeoff flight; margin numeric |
+| 15 | طريقة زيغلر ونيكولز | Specs (IAE, IE, Ms), ZN step and frequency methods and why they are too aggressive | book Ex. 4.1 tuning reproduced; Ms measured; transfer fly to 1.5 ≤ Ms ≤ 1.8 |
+| 16 | ضبط لامدا | Direct synthesis, λ-PI, pole cancellation and when it fails (Haalman) | IE = Kp(L+λT) measured within 0.5 %; load-tail comparison |
+| 17 | κ وτ وجداول الضبط | κ–τ classification, Kappa-Tau tables, choosing a rule | Table 5.2 / Ex. 5.2–5.3 numbers reproduced; per-process rule contract |
+| | **Part 5: automatic tuning and diagnosis** (book ch. 6) | | |
+| 18 | الضبط بضغطة زر | Relay auto-tuning, noise, step-based pre-tune, commissioning, loop diagnosis (stiction) | relay tune flight; diagnosis from a trace |
+| 19 | دفتر الحالات: العوسق منخفض | Persistent force vs actuator limit vs sensor bias | separating experiment simulated on every case |
+| | **Part 6: control paradigms** (book ch. 7) | | |
+| 20 | حمولةٌ في موعدها | Feedforward, ramps, setpoint weighting | pickup flight with ff; superposition prediction |
+| 21 | كبير المهندسين | Cascade, gain schedule, bumpless transfer | cascade contract; three-payload schedule test |
+| 22 | متحكمان ومسخّن واحد | Selector/override control, windup with selectors, split range | limit contract on the heated case; tracking vs no tracking |
+| 23 | حلقتان تتدافعان | Interacting loops, relative gain array, pairing, Rosenbrock's process | RGA computed and checked on 2×2 flights |
 
 Each chapter's missions are checked automatically for solvability (`tests/content.test.mjs`): every
 flight beat has a tune within its exposed controls that passes, and seeded transfer cases are tested
@@ -128,14 +157,22 @@ consistent; they say nothing about whether people learn. To find out:
 
 ## Known limitations
 
-- Learning has not been measured with people (see above).
+- Learning has not been measured with people (see above). No Arabic-speaking player has read the text;
+  the language was checked against the project's Arabic style rules and by rendering, not by a native
+  reviewer.
+- The game is 2D. 3D was considered and rejected: it adds no information about control (the quantities
+  being taught are one-dimensional signals over time) and would cost readability of the scope and canvas.
+- The book's PPI controller is taught in theory only; flights use the λ-PI form. Derivative is ideal
+  (Tf = 0) in the design chapters so numbers match the book; those processes are noise-free.
+- Split-range behaviour in the override chapter is computed, not simulated as two actuators. The RGA
+  missions draw their 2×2 plots on the lesson card rather than the canyon.
+- Changing a tuning-rule slider (Ti, Td, λ, rule) mid-flight takes effect at the next launch.
+- Display equations were checked not to overflow a 350 px lesson panel; this covers fixed text only,
+  not text generated at run time.
 - The FOPDT/SIMC chapter and the analysis tab use linear small-signal models; limits and the floor are
   ignored there, and each screen says so.
-- Some transfer cases (chapters 6, 10, 11, 12) are numeric or decision questions computed from fresh
-  simulations rather than new flights.
-- Visual polish is uneven in places (dense keeper card on phones; tall floor rocks can hide the lower
-  height ruler; at 200 % zoom the flight stage is short and the drone sprite overlaps ruler labels; the
-  transport bar stays visible on report screens).
-- The final exam's winch is new to Flight School, but the Lab has a winch preset, so a player who
-  explored the Lab has met the plant family (not the exam's parameters or limits).
+- Some transfer cases are numeric or decision questions computed from fresh simulations rather than new
+  flights.
+- Visual polish is uneven in places (canvas labels overlap on phones; tall floor rocks can hide the
+  lower height ruler; at 200 % zoom the flight stage is short).
 - Not checked here: real screen readers, real phone hardware, audio, frame rate on slow devices.

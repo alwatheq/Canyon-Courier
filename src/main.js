@@ -77,7 +77,7 @@ class App {
         h('h1', {}, 'ساعي الوادي'),
         h('p.lede', {}, 'احمل الدواء في وادٍ تعصف به الريح، وتعلَّم التحكم بالتغذية الراجعة من أوله: تتنبأ ثم تطير ثم تقيس ثم تصلح. نبدأ بما تعرفه من المشتقة والتكامل، وننتهي إلى ما يعرفه مهندس التحكم المحترف، على ترتيب كتاب أستروم وهاغلوند «متحكمات PID».'),
         h('div.row', {},
-          next ? h('button.btn.primary.big', { type: 'button', onclick: () => this.openMission(next.chapter, next.mission), autofocus: true }, p.missionDone(allMissions()[0].mission.id) ? `تابِع: ${next.mission.title} ←` : 'ابدأ الطيران ←') : h('span.done-all', {}, 'أنجزتَ مهام المدرسة كلها.'),
+          next ? h('button.btn.primary.big', { type: 'button', onclick: () => this.openMission(next.chapter, next.mission), autofocus: true }, allMissions().some((x) => p.missionDone(x.mission.id)) ? `تابِع: ${next.mission.title} ←` : 'ابدأ الطيران ←') : h('span.done-all', {}, 'أنجزتَ مهام المدرسة كلها.'),
           h('a.btn', { href: '#lab' }, 'المختبر'),
           h('a.btn', { href: '#expedition' }, 'الرحلة'),
           h('a.btn', { href: '#exam' }, 'الامتحان النهائي')),

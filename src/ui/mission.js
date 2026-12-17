@@ -35,7 +35,9 @@ export class MissionScreen {
     this.explainBox = h('div.explain');
     this.card = h('aside.keeper-card', { 'aria-label': 'صاحب القنديل' },
       h('div.keeper-head', {}, h('span.lantern', { 'aria-hidden': 'true' }), h('span', {}, 'صاحب القنديل')), this.say, this.beatUI, this.explainBox);
-    this.root = h('div.screen.mission', {}, this.head, h('div.mbody', {}, this.fvRoot, this.card));
+    // Missions whose beats draw their own plots on the card (2×2 loops, computed maps) hide the canyon
+    // stage instead of showing a drone that has nothing to do with the lesson.
+    this.root = h('div.screen.mission', {}, this.head, h(m.noStage ? 'div.mbody.no-stage' : 'div.mbody', {}, this.fvRoot, this.card));
     root.append(this.root);
     this.headRO = new ResizeObserver(() => this.root.style.setProperty('--headH', `${this.head.offsetHeight}px`));
     this.headRO.observe(this.head);
@@ -69,6 +71,13 @@ export class MissionScreen {
     this.i = i; this.buildPips();
     const beat = this.mission.beats[i];
     this.fv.o && (this.fv.o.extraMarks = null);
+    // A lesson that opens a mission has no scene of its own: show the scene of the mission's first
+    // flight, so a heater or tank chapter does not open on the previous mission's canyon.
+    const beats = this.mission.beats;
+    if (beat.kind === 'info' && !beat.spec?.setup && !beats.slice(0, i).some((b) => b.spec?.setup)) {
+      const nb = beats.slice(i + 1).find((b) => b.spec?.setup);
+      if (nb) { try { const st = typeof nb.spec.setup === 'function' ? nb.spec.setup(this.ctx) : nb.spec.setup; if (st?.cfg) this.fv.setup({ ...st, params: [], keepGhost: false }); } catch { /* setup needs state from earlier beats */ } }
+    }
     beat.enter(this.api);
     this.refreshNumbers();
   }

@@ -26,13 +26,14 @@ test('process plant: ultimate gain of 1/(s+1)^3 is 8 (book §2.7, §4.3)', () =>
   near(A.criticalKp('process', { K: 1, T: 1, n: 3 }, { Kp: 1, Tf: 0 }), 8, 0.01, 'K_u');
 });
 
-test('relay feedback on 1/(s+1)^3 estimates K_u ≈ 4d/(πa) within 5 % of 8 (book §2.7: describing-function estimate)', () => {
+test('relay feedback on 1/(s+1)^3 estimates K_u ≈ 4d/(πa) within 5 % of 8 (book eq. 2.36, describing-function estimate)', () => {
   const run = fly(proc({ n: 3 }, { mode: 'relay', relayD: 1 }, { target: { r0: 0 }, duration: 60 }));
   const tail = run.log.filter((p) => p.t > 30).map((p) => p.y);
   const a = (Math.max(...tail) - Math.min(...tail)) / 2;
   const ku = 4 / (Math.PI * a);
   assert.ok(Math.abs(ku - 8) / 8 < 0.05, `relay K_u estimate ${ku}`);
-  // The estimate is low because the relay output is a square wave, not a sine (book reports 7.80).
+  // The estimate is low because the relay output is a square wave, not a sine. (The book prints only the
+  // formula; 7.80 is a fine-step simulation value, h = 0.001, not a number from the book.)
   assert.ok(ku < 8, 'describing-function estimate is below the true value');
 });
 

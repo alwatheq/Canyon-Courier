@@ -12,12 +12,23 @@
 //          = I[k] + h·(Ki·e[k] + Kaw·(u − uRaw))   (back-calculation)
 //          = I[k] unless the increment would drive saturation deeper (conditional)
 //
+// Selector (override) structure, book §7.5 (structure: 'override'): a second PI controller acts on
+// an auxiliary measurement zₘ (the plant's `aux` output, passed in by the engine) with setpoint zSp:
+//   v[k]  = hoverBias + feedforward + P + I + D           (the main controller, as above)
+//   vz[k] = hoverBias + KpZ·(zSp − zₘ) + Iz                 (the limit controller)
+//   uRaw  = min(v, vz)   (selector 'min': zSp is a high limit)   or   max(v, vz)   ('max': low limit)
+// With track = true every integrator is driven toward the applied u (back-calculation with gain
+// Kaw), so the controller that is not selected cannot wind up:
+//   I  += h·(Ki·e  + Kaw·(u − v)),   Iz += h·(KiZ·(zSp − zₘ) + Kaw·(u − vz))
+// With track = false each controller only knows its own output (anti-windup per `aw` against its
+// own saturation), which is the naive wiring the book warns about.
+//
 // I is stored in output units (newtons for Kestrel), so changing Ki mid-flight does not bump u.
 // A disabled term contributes exactly zero and, for I, stops integrating (its stored value is held).
 
 export const CTRL_DEFAULTS = Object.freeze({
   mode: 'auto',            // 'auto' | 'manual' | 'relay' (on/off, with optional hysteresis)
-  structure: 'pid',        // 'pid' | 'cascade'
+  structure: 'pid',        // 'pid' | 'cascade' | 'override'
   Kp: 0, Ki: 0, Kd: 0,
   useP: true, useI: true, useD: true,
   Tf: 0.04,                // derivative filter time constant, s
@@ -39,10 +50,12 @@ export const CTRL_DEFAULTS = Object.freeze({
   relayD: 1, relayHyst: 0, relayHi: null, relayLo: null,
   bumpless: true,          // manual→auto: preload I so the command does not jump
   bug: null,               // chapter 7 repair puzzle: 'noH' = integral update missing its h factor
+  // override (selector) structure; read with ?? so configs without these keys behave as before:
+  // KpZ, KiZ (limit controller gains), zSp (limit), selector 'min' | 'max', track (true | false)
 });
 
 export function createCtrlState() {
-  return { started: false, I: 0, vhat: 0, prevYm: 0, ehat: 0, prevE: 0, rEff: 0, Io: 0, lastU: null };
+  return { started: false, I: 0, vhat: 0, prevYm: 0, ehat: 0, prevE: 0, rEff: 0, Io: 0, lastU: null, Iz: 0 };
 }
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -57,8 +70,9 @@ function integrate(c, st, key, gain, e, uRaw, u, uMin, uMax) {
   } else st[key] += h * gain * e;
 }
 
-// r: raw target, ym: measurement, bias: trim to use when c.hoverBias is null, lim: {uMin,uMax}
-export function ctrlStep(c, st, r, ym, bias, lim) {
+// r: raw target, ym: measurement, bias: trim to use when c.hoverBias is null, lim: {uMin,uMax},
+// zm: auxiliary measurement (only used by the override structure)
+export function ctrlStep(c, st, r, ym, bias, lim, zm) {
   const h = c.h, { uMin, uMax } = lim;
   const hover = c.hoverBias ?? bias;
   if (!st.started) { st.started = true; st.prevYm = ym; st.rEff = c.ramp > 0 ? ym : r; st.prevE = st.rEff - ym; st.vhat = 0; st.ehat = 0; }
@@ -85,6 +99,14 @@ export function ctrlStep(c, st, r, ym, bias, lim) {
     I = c.useI ? st.I : 0;
     uRaw = hover + ff + P + I + D;
   }
+  let ov;
+  if (c.structure === 'override') {
+    const ez = (c.zSp ?? 0) - zm;
+    const vz = hover + (c.KpZ ?? 0) * ez + (st.Iz ?? 0);
+    const v = uRaw;
+    uRaw = c.selector === 'max' ? Math.max(v, vz) : Math.min(v, vz);
+    ov = { z: zm, ez, uMain: v, uLim: vz, Iz: st.Iz ?? 0, active: uRaw === v ? 'main' : 'limit' };
+  }
 
   let u;
   if (c.mode === 'relay') {
@@ -109,9 +131,20 @@ export function ctrlStep(c, st, r, ym, bias, lim) {
   if (c.structure === 'cascade') {
     if (c.useI && c.KiV) integrate(c, st, 'I', sc * c.KiV, vRef - st.vhat, uRaw, u, uMin, uMax);
     if (c.KiO) st.Io = clamp(st.Io + h * sc * c.KiO * e, -c.vMax, c.vMax);
+  } else if (ov) {
+    const kiz = c.KiZ ?? 0;
+    if (c.track) {
+      if (c.useI) st.I += h * (sc * c.Ki * e + c.Kaw * (u - ov.uMain));
+      st.Iz += h * (kiz * ov.ez + c.Kaw * (u - ov.uLim));
+    } else {
+      if (c.useI && c.Ki) integrate(c, st, 'I', sc * c.Ki, e, ov.uMain, clamp(ov.uMain, uMin, uMax), uMin, uMax);
+      if (kiz) integrate(c, st, 'Iz', kiz, ov.ez, ov.uLim, clamp(ov.uLim, uMin, uMax), uMin, uMax);
+    }
   } else if (c.useI && (c.Ki || c.aw === 'backcalc' && st.I !== 0)) {
     integrate(c, st, 'I', sc * c.Ki, e, uRaw, u, uMin, uMax);
   }
   st.lastU = u;
-  return { e, P, I, D, ff, hover, uRaw, u, rEff: rr, vhat: st.vhat, vRef, sat: u !== uRaw, sc };
+  const res = { e, P, I, D, ff, hover, uRaw, u, rEff: rr, vhat: st.vhat, vRef, sat: u !== uRaw, sc };
+  if (ov) res.ov = ov;
+  return res;
 }

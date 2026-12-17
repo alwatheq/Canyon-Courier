@@ -61,7 +61,7 @@ async function layoutProblems(page) {
 }
 
 // ---- 1. every route at both sizes ------------------------------------------------------------------
-const routes = ['map', ...CHAPTERS.flatMap((c) => c.missions.map((m) => `m/${m.id}`)), 'lab', 'expedition', 'exam'];
+const routes = ['map', ...CHAPTERS.flatMap((c) => c.missions.map((m) => `m/${m.id}`)), 'lab', 'expedition', 'exam', 'glossary', 'primer', 'primer/freq'];
 for (const size of Object.keys(SIZES)) {
   const { ctx, page } = await newPage(size);
   await page.goto(`${BASE}#map`); await page.evaluate(() => localStorage.clear());
@@ -71,7 +71,7 @@ for (const size of Object.keys(SIZES)) {
     await page.goto(`${BASE}#${r}`); await wait(page, r === 'expedition' ? 2500 : 500);
     const probs = await layoutProblems(page);
     if (page.errors.length || probs.length) bad.push(`${r}: ${[...page.errors, ...probs].join('; ')}`);
-    if (['map', 'm/c1-light', 'm/c3-arch', 'm/c10-critical', 'lab', 'expedition', 'exam'].includes(r)) await page.screenshot({ path: `${OUT}${size}-${r.replace('/', '_')}.png` });
+    if (['map', 'm/f1-onoff', 'm/c1-light', 'm/c3-arch', 'm/c10-critical', 'lab', 'expedition', 'exam', 'glossary', 'primer'].includes(r)) await page.screenshot({ path: `${OUT}${size}-${r.replace('/', '_')}.png` });
   }
   ok(`${size}: ${routes.length} routes load without errors, overflow, overlap or unnamed buttons`, bad.length === 0, bad.slice(0, 6).join(' | '));
   await ctx.close();
@@ -81,7 +81,7 @@ for (const size of Object.keys(SIZES)) {
 async function flyFirstLesson(page, { touch = false } = {}) {
   const status = () => page.evaluate(() => window.app.screen?.fv?.session.status);
   const height = () => page.evaluate(() => window.app.screen.fv.session.log.at(-1)?.y ?? 0);
-  const up = page.locator('button.manual-btn[aria-label^="Thrust up"]');
+  const up = page.locator('button.manual-btn[aria-label^="زد الدفع"]');
   const press = async () => { if (touch) await up.dispatchEvent('pointerdown'); else await page.keyboard.down('ArrowUp'); };
   const release = async () => { if (touch) await up.dispatchEvent('pointerup'); else await page.keyboard.up('ArrowUp'); };
   const steps = [];
@@ -92,12 +92,12 @@ async function flyFirstLesson(page, { touch = false } = {}) {
   await wait(page, 100); steps.push(['pause', (await status()) === 'paused']);
   if (touch) await page.locator('button.launch').tap(); else await page.keyboard.press('Space');
   await wait(page, 100); steps.push(['resume', (await status()) === 'flying']);
-  if (touch) await page.locator('.transport button', { hasText: 'Retry' }).tap(); else await page.keyboard.press('r');
+  if (touch) await page.locator('.transport button', { hasText: 'أعِد' }).tap(); else await page.keyboard.press('r');
   await wait(page, 150); steps.push(['retry reloads the same conditions', ['ready', 'flying'].includes(await status()) && (await height()) < 0.9]);
   if ((await status()) === 'flying') { await page.keyboard.press('Space'); }
   // Fly it like a person who has read the keeper's hint: let go when the coast (v·m/b) would
   // stop it in the light; tap ▼ if it is going to overshoot.
-  const down = page.locator('button.manual-btn[aria-label^="Thrust down"]');
+  const down = page.locator('button.manual-btn[aria-label^="أنقص الدفع"]');
   const set = async (dir, cur) => {
     if (dir === cur) return dir;
     if (cur === 1) await release(); if (cur === -1) { if (touch) await down.dispatchEvent('pointerup'); else await page.keyboard.up('ArrowDown'); }
@@ -105,7 +105,7 @@ async function flyFirstLesson(page, { touch = false } = {}) {
     return dir;
   };
   for (let tryNo = 0; tryNo < 3; tryNo++) {
-    if (tryNo) { if (touch) await page.locator('.transport button', { hasText: 'Retry' }).tap(); else await page.keyboard.press('r'); await wait(page, 150); }
+    if (tryNo) { if (touch) await page.locator('.transport button', { hasText: 'أعِد' }).tap(); else await page.keyboard.press('r'); await wait(page, 150); }
     let dir = await set(1, 0);
     const t0 = Date.now();
     while (Date.now() - t0 < 15000) {
@@ -126,36 +126,39 @@ await section('desktop first lesson', async () => {
   const { ctx, page } = await newPage('desktop');
   await page.goto(`${BASE}#map`); await page.evaluate(() => localStorage.clear()); await page.reload(); await wait(page, 400);
   const focused = await page.evaluate(() => document.activeElement?.textContent || '');
-  const steps = [['first action visible and focused on the map', /Start flying/.test(focused)]];
+  const steps = [['first action visible and focused on the map', /ابدأ الطيران/.test(focused)]];
   await page.keyboard.press('Enter'); await wait(page, 600);
-  steps.push(['Enter opens the first flight', (await page.evaluate(() => location.hash)) === '#m/c1-light']);
+  steps.push(['Enter opens the first mission (foundations)', (await page.evaluate(() => location.hash)) === `#m/${CHAPTERS[0].missions[0].id}`]);
+  // The first manual flight is the drone lesson that follows the foundations chapter.
+  await page.goto(`${BASE}#m/c1-light`); await wait(page, 600);
   await page.locator('.stage').click({ position: { x: 200, y: 100 } });   // focus the canvas area, not a control
   steps.push(...await flyFirstLesson(page));
   await page.screenshot({ path: `${OUT}desktop-first-lesson-pass.png` });
   await page.keyboard.press('Tab');
   await page.locator('.keeper-card button.continue').focus(); await page.keyboard.press('Enter'); await wait(page, 300);
-  steps.push(['mission complete screen', (await page.locator('.results h3').innerText().catch(() => '')).includes('Mission complete')]);
+  steps.push(['mission complete screen', (await page.locator('.results h3').innerText().catch(() => '')).includes('أنجزتَ المهمة')]);
   await page.screenshot({ path: `${OUT}desktop-first-lesson-complete.png` });
-  await page.locator('.results button', { hasText: 'Next' }).focus(); await page.keyboard.press('Enter'); await wait(page, 500);
+  await page.locator('.results button', { hasText: 'التالية' }).focus(); await page.keyboard.press('Enter'); await wait(page, 500);
   steps.push(['continue to the next mission', (await page.evaluate(() => location.hash)) === '#m/c1-look']);
   await page.goto(`${BASE}#map`); await wait(page, 300);
-  steps.push(['progress saved: map offers to continue', /Continue/.test(await page.locator('.hero button.primary').innerText())]);
+  steps.push(['progress saved: map offers to continue', /تابِع/.test(await page.locator('.hero button.primary').innerText())]);
   const failed = steps.filter((s) => !s[1]).map((s) => s[0]);
   ok('desktop keyboard: first lesson — start, launch, pause, resume, retry, pass, complete, continue', failed.length === 0 && page.errors.length === 0, [...failed, ...page.errors].join('; '));
   // Keyboard gain adjustment on the next mission's Kp slider.
   await page.goto(`${BASE}#m/c1-look`); await wait(page, 500);
-  const kp = await page.evaluate(() => { window.app.screen.show(2); return true; });
+  // jump to the mission's first scored flight (the beat that exposes the Kp slider)
+  const kp = await page.evaluate(() => { const i = window.app.screen.mission.beats.findIndex((b) => b.kind === 'fly'); window.app.screen.show(i); return i >= 0; });
   await wait(page, 300);
-  const slider = page.locator('input.range[aria-label^="Push"]').first();
-  const num = page.locator('input.num[aria-label^="Push value"]').first();
+  const slider = page.locator('input.range[aria-label^="الكسب التناسبي"]').first();
+  const num = page.locator('input.num[aria-label^="قيمة الكسب التناسبي"]').first();
   const v0 = Number(await num.inputValue()); await slider.focus(); await page.keyboard.press('ArrowRight');
   const v1 = Number(await num.inputValue()); await page.keyboard.press('Shift+ArrowRight');
   const v2 = Number(await num.inputValue());
   const vs = Number(await slider.inputValue());
   ok('arrow keys adjust a focused gain; Shift gives a finer step', kp && v1 > v0 && v2 > v1 && (v2 - v1) < (v1 - v0) && Math.abs(vs - v2) < 1e-9, `${v0} → ${v1} → ${v2} (slider shows ${vs})`);
   // Mute persists.
-  await page.locator('.appbar button', { hasText: 'Sound' }).click(); await page.reload(); await wait(page, 400);
-  ok('mute toggle persists across reload', (await page.locator('.appbar button', { hasText: 'Sound' }).getAttribute('aria-pressed')) === 'true');
+  await page.locator('.appbar button', { hasText: 'الصوت' }).click(); await page.reload(); await wait(page, 400);
+  ok('mute toggle persists across reload', (await page.locator('.appbar button', { hasText: 'الصوت' }).getAttribute('aria-pressed')) === 'true');
   await ctx.close();
 });
 
@@ -164,10 +167,12 @@ await section('phone first lesson', async () => {
   const { ctx, page } = await newPage('phone');
   await page.goto(`${BASE}#map`); await page.evaluate(() => localStorage.clear()); await page.reload(); await wait(page, 400);
   await page.locator('.hero button.primary').tap(); await wait(page, 600);
-  const steps = await flyFirstLesson(page, { touch: true });
+  const first = (await page.evaluate(() => location.hash)) === `#m/${CHAPTERS[0].missions[0].id}`;
+  await page.goto(`${BASE}#m/c1-light`); await wait(page, 600);
+  const steps = [['hero opens the first mission', first], ...await flyFirstLesson(page, { touch: true })];
   await page.screenshot({ path: `${OUT}phone-first-lesson-pass.png` });
   await page.locator('.keeper-card button.continue').tap(); await wait(page, 300);
-  steps.push(['mission complete', (await page.locator('.results h3').innerText().catch(() => '')).includes('Mission complete')]);
+  steps.push(['mission complete', (await page.locator('.results h3').innerText().catch(() => '')).includes('أنجزتَ المهمة')]);
   await page.screenshot({ path: `${OUT}phone-first-lesson-complete.png`, fullPage: true });
   const failed = steps.filter((s) => !s[1]).map((s) => s[0]);
   ok('phone touch: first lesson — hold ▲ to launch, pause, resume, retry, pass, complete', failed.length === 0 && page.errors.length === 0, [...failed, ...page.errors].join('; '));
@@ -179,7 +184,7 @@ await section('reduced motion', async () => {
   const { ctx, page } = await newPage('desktop', { reducedMotion: 'reduce' });
   await page.goto(`${BASE}#m/c3-arch`); await wait(page, 500);
   await page.locator('button.launch').click(); await wait(page, 300);
-  await page.locator('.transport button', { hasText: 'Skip' }).click(); await wait(page, 300);
+  await page.locator('.transport button', { hasText: 'إلى النهاية' }).click(); await wait(page, 300);
   const st = await page.evaluate(() => window.app.screen.fv.session.status);
   ok('reduced motion: flights run and finish without errors', page.errors.length === 0 && st === 'done', page.errors.join('; '));
   await ctx.close();
@@ -192,46 +197,46 @@ async function examRun(size) {
   await page.goto(`${BASE}#exam`); await wait(page, 700);
   const click = async (sel) => { await page.locator(sel).first().click(); await wait(page, 120); };
   const cont = () => click('.keeper-card button.continue');
-  const skip = async () => { await click('.transport button:has-text("Skip")'); await wait(page, 200); };
+  const skip = async () => { await click('.transport button:has-text("إلى النهاية")'); await wait(page, 200); };
   const seed = X.examSeed(0);
   await cont();
-  for (const id of X.BLOCK_SOLUTION) await page.locator('.block-palette button', { hasText: X.BLOCKS.find((b) => b.id === id).code }).first().click();
-  await click('text=Run on the recorded trace');
+  for (const id of X.BLOCK_SOLUTION) await page.locator(`.block-palette button[data-block="${id}"]`).first().click();
+  await click('text=شغّل البرنامج على المنحنى المسجَّل');
   const blocksOk = (await page.locator('.exam-blocks .feedback .ok').count()) > 0;
   await cont();
-  await click('text=Torque step (open loop)'); await skip();
+  await click('button[data-test="step"]'); await skip();
   const setNum = async (label, v) => { const inp = page.locator(`.exam-design input.num[aria-label^="${label}"]`); await inp.fill(String(v)); await inp.dispatchEvent('change'); };
-  for (const [k, v] of [['Push', 8], ['Memory', 8], ['Brake', 3], ['Setpoint weight', 0.5]]) await setNum(k, v);
-  await page.locator('.exam-design [data-choice="aw"] button', { hasText: 'conditional' }).click();
-  await click('text=Trial of your current design'); await skip();
-  for (const t of ['Integral action is needed', 'A setpoint weight below 1', 'Windup protection stops']) await page.locator('.chk-line', { hasText: t }).locator('input').check();
-  await click('text=Freeze design'); await cont();
-  await page.locator('input[aria-label="Predicted peak height in metres"]').fill('1.55');
-  await click('text=Yes — all five pass'); await click('text=Lock in prediction');
+  for (const [k, v] of [['قيمة الكسب التناسبي', 8], ['قيمة الكسب التكاملي', 8], ['قيمة الكسب التفاضلي', 3], ['قيمة وزن المرجع', 0.5]]) await setNum(k, v);
+  await page.locator('.exam-design [data-choice="aw"] button', { hasText: 'تكامل مشروط' }).click();
+  await click('button[data-test="trial"]'); await skip();
+  for (const id of ['iTrim', 'bw', 'aw']) await page.locator(`label[data-rationale="${id}"] input`).check();
+  await click('text=جمِّد التصميم'); await cont();
+  await page.locator('input[aria-label="القمة المتنبَّأ بها بالمتر"]').fill('1.55');
+  await click('text=نعم: تنجح الخمس كلها'); await click('text=ثبّت التنبؤ');
   await page.screenshot({ path: `${OUT}${size}-exam-unseen.png` });
   await cont();
   const src = X.failureSource(X.REFERENCE_DESIGN, X.evaluate(X.REFERENCE_DESIGN, X.unseenCases(seed)), seed);
   const dx = X.diagnose(src.run.log, src.design)[0];
-  await page.locator('input[aria-label="Marked stretch start in seconds"]').fill(String(dx.seg[0]));
-  await page.locator('input[aria-label="Marked stretch end in seconds"]').fill(String(dx.seg[1]));
-  await page.locator('.options button', { hasText: X.CAUSES.find((c) => c.id === dx.id).text.slice(0, 30) }).click();
-  await click('.keeper-card button:has-text("Check")');
+  await page.locator('input[aria-label="بداية المقطع المعلَّم بالثواني"]').fill(String(dx.seg[0]));
+  await page.locator('input[aria-label="نهاية المقطع المعلَّم بالثواني"]').fill(String(dx.seg[1]));
+  await page.locator(`button[data-cause="${dx.id}"]`).click();
+  await click('.keeper-card button:has-text("تحق")');
   await page.screenshot({ path: `${OUT}${size}-exam-failure.png` });
   await cont();
-  await setNum('Setpoint weight', 0.5); await click('text=Freeze revision and run'); await cont();
-  await click('text=Not achievable with 8 N·m'); await click('text=Run the physical-limit test'); await skip();
-  await page.locator('input[aria-label^="Time the crate first reaches"]').fill(X.fullTorqueReach().t.toFixed(2));
-  await page.locator('input[aria-label="Proposed deadline in seconds"]').fill('2');
-  await click('.keeper-card button:has-text("Check")');
+  await setNum('قيمة وزن المرجع', 0.5); await click('text=جمِّد المراجعة وشغّلها'); await cont();
+  await click('text=غير ممكن بعزم 8 N·m'); await click('text=شغّل تجربة الحد الفيزيائي'); await skip();
+  await page.locator('input[aria-label^="الزمن الذي يبلغ فيه الصندوق"]').fill(X.fullTorqueReach().t.toFixed(2));
+  await page.locator('input[aria-label="الموعد المقترح بالثواني"]').fill('2');
+  await click('.keeper-card button:has-text("تحق")');
   await page.screenshot({ path: `${OUT}${size}-exam-infeasible.png` });
   await cont();
   await wait(page, 200); await skip();
-  await page.locator('.options button', { hasText: 'D only ever braked' }).click();
-  for (const t of ['While the crate climbed', 'Halving Kd raised']) await page.locator('.chk-line', { hasText: t }).locator('input').check();
-  await click('text=Give the correction'); await cont();
+  await page.locator('button[data-claim="brake"]').click();
+  for (const id of ['dneg', 'peaks']) await page.locator(`label[data-evidence="${id}"] input`).check();
+  await click('text=قدِّم التصحيح'); await cont();
   const report = await page.locator('.results').innerText();
   await page.screenshot({ path: `${OUT}${size}-exam-report.png`, fullPage: size === 'phone' });
-  const passed = /Exam passed/.test(report) && blocksOk && !/✗/.test(report.split('Prediction')[0]);
+  const passed = /اجتزتَ الامتحان/.test(report) && blocksOk && !/✗/.test(report.split('التنبؤ (')[0]);
   ok(`${size}: final exam end to end (blocks, ID tests, freeze, unseen cases, failure mark, revision, infeasible, teach-back)`, passed && page.errors.length === 0, passed ? `seed ${seed}` : report.slice(0, 300) + page.errors.join('; '));
   // A deliberately wrong failure mark is rejected.
   await ctx.close();
@@ -244,16 +249,16 @@ await section('expedition', async () => {
   await page.goto(`${BASE}#map`); await page.evaluate(() => localStorage.clear());
   await page.goto(`${BASE}#expedition`); await wait(page, 2500);
   const costs = await page.locator('.route .cost').allInnerTexts();
-  const shown = costs.length === 3 && costs.every((c) => /Success: −\d+ h/.test(c) && /Failure: −\d+ h \(\d+ \+ \d+ penalty\)/.test(c));
+  const shown = costs.length === 3 && costs.every((c) => /إن نجحت: \u200E?−\d+ h/.test(c) && /إن أخفقت: \u200E?−\d+ h \(\d+ h للطريق و\d+ h غرامة\)/.test(c));
   await page.locator('.route button.btn.primary').first().click(); await wait(page, 200);
   await page.locator('button.launch').click(); await wait(page, 200);
-  await page.locator('.transport button', { hasText: 'Skip' }).click(); await wait(page, 400);
+  await page.locator('.transport button', { hasText: 'إلى النهاية' }).click(); await wait(page, 400);
   const fb = await page.locator('.keeper-card .feedback').innerText();
   const obj = await page.locator('.objective').innerText();
   await page.screenshot({ path: `${OUT}desktop-expedition-leg.png` });
-  ok('Expedition: exact net costs shown before commitment; a committed leg resolves and charges the clock', shown && /Storm clock 1[23] h of 18/.test(obj) && page.errors.length === 0, `${costs[0]?.slice(0, 80)} | ${obj} | ${fb.slice(0, 60)}`);
+  ok('Expedition: exact net costs shown before commitment; a committed leg resolves and charges the clock', shown && /ساعة العاصفة: بقي 1[23] h من 18/.test(obj) && page.errors.length === 0, `${costs[0]?.slice(0, 80)} | ${obj} | ${fb.slice(0, 60)}`);
   await page.reload(); await wait(page, 2500);
-  ok('Expedition state survives a reload', /Storm clock 1[23] h of 18/.test(await page.locator('.objective').innerText()));
+  ok('Expedition state survives a reload', /ساعة العاصفة: بقي 1[23] h من 18/.test(await page.locator('.objective').innerText()));
   await ctx.close();
 });
 
@@ -262,23 +267,23 @@ await section('lab', async () => {
   const { ctx, page } = await newPage('desktop', { acceptDownloads: true });
   await page.goto(`${BASE}#map`); await page.evaluate(() => localStorage.clear());
   await page.goto(`${BASE}#lab`); await wait(page, 600);
-  const kd = page.locator('input.num[aria-label^="Brake value"]').first();
+  const kd = page.locator('input.num[aria-label^="قيمة الكسب التفاضلي"]').first();
   await kd.fill('3.5'); await kd.dispatchEvent('change'); await wait(page, 200);
   await page.locator('button.launch').click(); await wait(page, 200);
-  await page.locator('.transport button', { hasText: 'Skip' }).click(); await wait(page, 400);
+  await page.locator('.transport button', { hasText: 'إلى النهاية' }).click(); await wait(page, 400);
   const st = await page.evaluate(() => ({ kd: window.app.screen.fv.session.cfg.ctrl.Kd, n: window.app.screen.fv.session.log.length }));
-  await page.locator('button.tab', { hasText: 'Save & export' }).click(); await wait(page, 200);
-  const [d1] = await Promise.all([page.waitForEvent('download'), page.locator('button', { hasText: 'Last run: CSV' }).click()]);
+  await page.locator('button.tab', { hasText: 'الحفظ والتصدير' }).click(); await wait(page, 200);
+  const [d1] = await Promise.all([page.waitForEvent('download'), page.locator('button', { hasText: 'آخر طيرة: CSV' }).click()]);
   const { readFileSync } = await import('node:fs');
   const csv = readFileSync(await d1.path(), 'utf8').trim().split('\n');
   const header = csv[0];
   const csvOk = d1.suggestedFilename() === 'canyon-courier-flight.csv' && header === 't,r,rEff,y,v,ym,e,P,I,D,ff,hover,uRaw,u,F,load,sat' && csv.length - 1 === st.n;
   ok('Lab: CSV export has the documented header and one row per logged sample', csvOk && st.kd === 3.5, `${d1.suggestedFilename()} rows ${csv.length - 1} vs log ${st.n}; Kd in run ${st.kd}`);
-  await page.locator('button', { hasText: 'Save Lab setup' }).click(); await wait(page, 200);
+  await page.locator('button', { hasText: 'احفظ إعداد المختبر' }).click(); await wait(page, 200);
   await page.reload(); await wait(page, 800);
-  const after = await page.evaluate(() => Number(document.querySelector('input.num[aria-label^="Brake value"]').value));
+  const after = await page.evaluate(() => Number(document.querySelector('input.num[aria-label^="قيمة الكسب التفاضلي"]').value));
   ok('Lab: saved setup restores after a reload', after === 3.5 && page.errors.length === 0, `Brake after reload ${after}; ${page.errors.join('; ')}`);
-  await page.locator('button.tab', { hasText: 'Analysis' }).click(); await wait(page, 1200);
+  await page.locator('button.tab', { hasText: 'التحليل' }).click(); await wait(page, 1200);
   await page.screenshot({ path: `${OUT}desktop-lab-analysis.png`, fullPage: true });
   await ctx.close();
 });
@@ -305,7 +310,7 @@ await section('colour vision', async () => {
   const cdp = await ctx.newCDPSession(page);
   await page.goto(`${BASE}#m/c3-arch`); await wait(page, 500);
   await page.locator('button.launch').click(); await wait(page, 200);
-  await page.locator('.transport button', { hasText: 'Skip' }).click(); await wait(page, 400);
+  await page.locator('.transport button', { hasText: 'إلى النهاية' }).click(); await wait(page, 400);
   for (const type of ['deuteranopia', 'protanopia', 'achromatopsia']) {
     await cdp.send('Emulation.setEmulatedVisionDeficiency', { type }); await wait(page, 200);
     await page.screenshot({ path: `${OUT}vision-${type}-c3-arch.png` });

@@ -29,6 +29,9 @@ export const PARAMS = {
   relayHyst: { path: 'ctrl.relayHyst', name: 'هامش التبديل', sym: 'Δ', unit: '', tex: '\\Delta', min: 0, max: 2, step: 0.05, fine: 0.01, group: 'المتحكم', help: 'المرحِّل لا يقلب حالته حتى يخرج الخطأ عن ±Δ: أقل تبديلًا وأكبر تذبذبًا.' },
   relayD: { path: 'ctrl.relayD', name: 'سعة المرحِّل', sym: 'd', unit: '', tex: 'd', min: 0, max: 5, step: 0.1, fine: 0.02, group: 'المتحكم', help: 'المرحِّل يرسل u₀ + d أو u₀ − d.' },
   delay: { path: 'actuator.delay', name: 'تأخر المرحِّل', sym: 'θ', unit: 's', tex: '\\theta', min: 0, max: 0.3, step: 0.01, fine: 0.001, group: 'المنظومة', help: 'تأخر نقل خالص بين أمر المتحكم والمحرك.' },
+  // book-auto: selector (override) control — the limit controller on the auxiliary measurement
+  KpZ: { path: 'ctrl.KpZ', name: 'الكسب التناسبي لمتحكم الحد', sym: 'Kpz', unit: 'W/K', tex: 'K_{pz}', min: 0, max: 20, step: 0.5, fine: 0.1, group: 'الانتقاء', help: 'كم واطًا يُنقص متحكم الحد لكل درجة تقترب بها كتلة المسخّن من حدّها.' },
+  KiZ: { path: 'ctrl.KiZ', name: 'الكسب التكاملي لمتحكم الحد', sym: 'Kiz', unit: 'W/(K·s)', tex: 'K_{iz}', min: 0, max: 2, step: 0.05, fine: 0.01, group: 'الانتقاء', help: 'سرعة نموّ ذاكرة متحكم الحد لكل درجة من الفرق عن الحد في كل ثانية.' },
 };
 
 export const CHOICES = {
@@ -40,6 +43,10 @@ export const CHOICES = {
   schedule: { path: 'ctrl.schedule', name: 'جدولة الكسب', options: [[false, 'معطّلة'], [true, 'تعمل']] },
   bumpless: { path: 'ctrl.bumpless', name: 'التسليم بلا صدمة', options: [[false, 'معطّل'], [true, 'يعمل']] },
   mode: { path: 'ctrl.mode', name: 'النمط', options: [['manual', 'يدوي'], ['auto', 'آلي']] },
+  // book-auto: selector (override) control
+  ovStructure: { path: 'ctrl.structure', name: 'البنية', options: [['pid', 'متحكم الحرارة وحده'], ['override', 'مع متحكم الحد (انتقاء)']] },
+  selector: { path: 'ctrl.selector', name: 'المنتقي', options: [['min', 'الأصغر (min)'], ['max', 'الأكبر (max)']] },
+  track: { path: 'ctrl.track', name: 'تتبُّع الأمر المنتقى', options: [[false, 'معطّل'], [true, 'يعمل']] },
 };
 
 export function getPath(cfg, path) { return path.split('.').reduce((o, k) => o?.[k], cfg); }

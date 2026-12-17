@@ -63,6 +63,8 @@ export const PLANTS = {
     },
     algebraic() {}, contact: () => false,
     measured: (x) => x[1], velocity: () => 0, delivered: () => NaN, accel: () => 0,
+    // Auxiliary output for selector (override) control: the heater-block temperature T1.
+    aux: (x) => x[0], auxName: 'حرارة كتلة المسخّن',
     linear(p) {
       const a = 1 / (p.C1 * p.R12);
       return {
@@ -129,6 +131,9 @@ export const PLANTS = {
     },
     algebraic() {}, contact: () => false,
     measured: (x) => x[x.length - 1],
+    // Auxiliary output for selector (override) control: the first lag, an intermediate variable
+    // that responds to u before the measured output does.
+    aux: (x) => x[0], auxName: 'المتغير الوسيط',
     velocity(x, p) { return 0; },
     delivered: () => NaN, accel: () => 0,
     linear(p) {

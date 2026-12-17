@@ -78,6 +78,7 @@ export function createSim(cfgIn, eventsIn = []) {
   let x = P.init(params, cfg.init);
   let st = createCtrlState();
   st.I = cfg.init.I ?? 0;
+  st.Iz = cfg.init.Iz ?? 0;              // override structure: the limit controller's integral
   const rng = createRng(cfg.seed);
   let r = cfg.target.r0;
   let aQueue = [];                       // [{t, u}] commands with their arrival time at the motor
@@ -130,8 +131,13 @@ export function createSim(cfgIn, eventsIn = []) {
     }
   }
 
+  // Valve stiction (book §6.7, actuator.stiction = S > 0): a simple stick-slip model. The valve does
+  // not move until the command differs from its position by at least S; then it jumps to the command.
   function inputAt(tSub) {
-    while (aQueue.length && aQueue[0].t <= tSub + 1e-9) uActive = aQueue.shift().u;
+    while (aQueue.length && aQueue[0].t <= tSub + 1e-9) {
+      const c = aQueue.shift().u;
+      uActive = actuator.stiction > 0 && Math.abs(c - uActive) < actuator.stiction ? uActive : c;
+    }
     return uActive;
   }
 
@@ -160,7 +166,9 @@ export function createSim(cfgIn, eventsIn = []) {
     let ym = ySeen + (sensor.bias || 0) + (sensor.noise || 0) * n + sensorOffsetAt(dists, t);
     if (sensor.res > 0) ym = Math.round(ym / sensor.res) * sensor.res;
 
-    const out = ctrlStep(ctrl, st, r, ym, P.trim(params), lim());
+    // Override structure: the limit controller reads the plant's auxiliary output (noise-free).
+    const zm = ctrl.structure === 'override' ? (P.aux ? P.aux(x) : NaN) : undefined;
+    const out = ctrlStep(ctrl, st, r, ym, P.trim(params), lim(), zm);
     const dA = Math.max(0, Math.round((actuator.delay || 0) / dt) * dt);
     aQueue.push({ t: t + dA, u: out.u });
 
@@ -170,6 +178,8 @@ export function createSim(cfgIn, eventsIn = []) {
       P: out.P, I: out.I, D: out.D, ff: out.ff, hover: out.hover, uRaw: out.uRaw, u: out.u,
       uAct: uActive, load: load0, sat: out.sat, mode: ctrl.mode, vhat: out.vhat, vRef: out.vRef, relay: out.relay,
       a: P.accel(x, load0, params), ground, payload: params.payload ?? 0,
+      ...(out.ov ? { z: out.ov.z, zSp: ctrl.zSp ?? 0, uMain: out.ov.uMain, uLim: out.ov.uLim, Iz: out.ov.Iz, active: out.ov.active } : {}),
+      ...(!out.ov && cfg.meta.logAux && P.aux ? { z: P.aux(x) } : {}),   // the auxiliary output, logged on request only
     });
     if (k === totalSamples) { k++; return true; }
 
