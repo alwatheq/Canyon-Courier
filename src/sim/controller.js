@@ -23,12 +23,36 @@
 // With track = false each controller only knows its own output (anti-windup per `aw` against its
 // own saturation), which is the naive wiring the book warns about.
 //
+// Block controller (structure: 'graph'): the player's own program, evaluated top to bottom each sample.
+//   graph = { rows: [{ id, op, in: [ids], k }], out: id }; sources r (target), y (measured), w (hover thrust).
+//   sub a−b · add a+b(+c) · gain k·a · delay: the previous sample of any row or source (a source starts at
+//   its first value, a row at 0), so a row can feed back on itself through a delay ·
+//   slope (a − previous a)/h and integ h·Σa: the D and I components, unlocked after the player builds them.
+export function evalGraph(graph, st, src, h) {
+  const prev = (st.gPrev ||= {}), mem = (st.gMem ||= {});
+  const v = { ...src };
+  for (const row of graph.rows) {
+    const a = row.in.map((id) => v[id] ?? 0);
+    switch (row.op) {
+      case 'sub': v[row.id] = a[0] - a[1]; break;
+      case 'add': v[row.id] = a.reduce((x, y) => x + y, 0); break;
+      case 'gain': v[row.id] = (row.k ?? 1) * a[0]; break;
+      case 'delay': { const id = row.in[0]; v[row.id] = id in prev ? prev[id] : (id in src ? src[id] : 0); break; }
+      case 'slope': { const last = mem[row.id] ?? a[0]; v[row.id] = (a[0] - last) / h; mem[row.id] = a[0]; break; }
+      case 'integ': v[row.id] = (mem[row.id] = (mem[row.id] ?? 0) + h * a[0]); break;
+      default: v[row.id] = 0;
+    }
+  }
+  for (const id of Object.keys(v)) prev[id] = v[id];
+  return v;
+}
+
 // I is stored in output units (newtons for Kestrel), so changing Ki mid-flight does not bump u.
 // A disabled term contributes exactly zero and, for I, stops integrating (its stored value is held).
 
 export const CTRL_DEFAULTS = Object.freeze({
   mode: 'auto',            // 'auto' | 'manual' | 'relay' (on/off, with optional hysteresis)
-  structure: 'pid',        // 'pid' | 'cascade' | 'override'
+  structure: 'pid',        // 'pid' | 'cascade' | 'override' | 'graph'
   Kp: 0, Ki: 0, Kd: 0,
   useP: true, useI: true, useD: true,
   Tf: 0.04,                // derivative filter time constant, s
@@ -99,6 +123,8 @@ export function ctrlStep(c, st, r, ym, bias, lim, zm) {
     I = c.useI ? st.I : 0;
     uRaw = hover + ff + P + I + D;
   }
+  let gv;
+  if (c.structure === 'graph') { gv = evalGraph(c.graph, st, { r: rr, y: ym, w: hover }, h); P = D = I = 0; uRaw = gv[c.graph.out] ?? 0; }
   let ov;
   if (c.structure === 'override') {
     const ez = (c.zSp ?? 0) - zm;
@@ -146,5 +172,6 @@ export function ctrlStep(c, st, r, ym, bias, lim, zm) {
   st.lastU = u;
   const res = { e, P, I, D, ff, hover, uRaw, u, rEff: rr, vhat: st.vhat, vRef, sat: u !== uRaw, sc };
   if (ov) res.ov = ov;
+  if (gv) res.g = gv;
   return res;
 }

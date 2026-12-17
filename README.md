@@ -67,18 +67,18 @@ respected.
 ## The first 60 seconds
 
 1. The map opens with **ابدأ الطيران ←** ("start flying") focused. Press Enter (or tap it).
-2. *الحلقة المفتوحة* (open loop): pick one fixed heater power that holds a medicine case at 15 °C all
-   night, with no measurement. 42 W works. Then a cold wind steals 6 W and the case drifts to 12 °C:
-   open loop cannot correct what it does not measure.
-3. *التشغيل والإطفاء* (on/off): a thermostat holds the temperature but chatters; choosing a switching
-   hysteresis trades relay wear against temperature ripple.
-4. *الثابت الزمني* (time constant): a tank step response introduces the gain K, the 63 % time T and one
-   Euler step of a differential equation, all checked on the simulated trace.
-5. Then *مدرسة التحويم* (hover school): fly the drone by hand, then hand it to a proportional controller.
+2. **The Workshop** (design: `docs/DESIGN.md`). *By hand*: fly the drone into the light with ▲ ▼; then
+   your exact inputs are replayed with one gust, beside a ghost of the same inputs without it.
+3. *Wires*: the controller is a few rows of blocks. Rewire `a = y − y` into the error `r − y`, then find
+   that the drone also needs hover thrust `w`: you have built P. Every level has test cases; one design
+   must pass them all.
+4. *Brake*: build a speedometer from "previous value" blocks (that is the derivative), then use it to
+   brake under an arch: D. *Memory*: a parcel leaves an offset; build a running sum: I.
+5. Then the book-based parts: foundations (open loop, on/off, time constant), hover school, and on.
 
 ## Where things are
 
-- **Flight School**: the map, grouped into six parts (الأبواب).
+- **Flight School**: the map, grouped into seven parts (الأبواب): the Workshop first, then six parts after the book.
 - **Glossary** (`#glossary`, «المسرد» in the top bar): Arabic term, English term, symbol, plain
   definition, link to the primer topic. Searchable.
 - **Math primer** (`#primer`, «تمهيد رياضي»): calculus refresher, differential equations, the
@@ -97,6 +97,8 @@ Chapters are numbered in play order. "Book" is the chapter of Åström & Hägglu
 
 | # | Chapter | Skill | Verified by |
 |---|---|---|---|
+| | **The Workshop** (build the controller from blocks) | | |
+| W1–W4 | بيدك، الأسلاك، الكابح، الذاكرة | Why feedback; error; hover bias (P); derivative from two readings (D); running sum (I) | starting blocks fail a case and a reference design passes every case (content test); browser check wires a block and passes |
 | | **Part 1: foundations** | | |
 | 1 | قبل الإقلاع: ما التحكم؟ | Open vs closed loop, on/off control and hysteresis, first-order step (K, T, Euler step) | open-loop power flight; hysteresis switch-count contract; K and T63 read from the trace |
 | 2 | مدرسة التحويم | Newton's law as an ODE, exponential decay, error, sign of a correction, first P | manual hold in the band; gap-sign exploration; first P flights compared |
@@ -172,8 +174,10 @@ consistent; they say nothing about whether people learn. To find out:
   the language was checked against the project's Arabic style rules and by rendering, not by a native
   reviewer. The English is a translation of the Arabic (reusing the earlier English where it matched),
   checked by script and in the browser, not by a human editor.
-- The game is 2D. 3D was considered and rejected: it adds no information about control (the quantities
-  being taught are one-dimensional signals over time) and would cost readability of the scope and canvas.
+- The canyon is 2D; only the drone is a 3D model (three.js, vendored, procedural; falls back to the 2D
+  sprite without WebGL). The rotor sound is synthesized from rotor physics, not a recording.
+- Only Workshop worlds W1–W4 are built; W5–W10 are planned in `docs/DESIGN.md`. The Workshop's unlocked
+  "slope" and "memory" blocks are built-in equivalents of what the player built, not their exact rows.
 - The book's PPI controller is taught in theory only; flights use the λ-PI form. Derivative is ideal
   (Tf = 0) in the design chapters so numbers match the book; those processes are noise-free.
 - Split-range behaviour in the override chapter is computed, not simulated as two actuators. The RGA

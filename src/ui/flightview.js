@@ -9,6 +9,7 @@ import { FlightSession } from './flight.js';
 import { getPath } from '../game/params.js';
 import { PLANTS } from '../sim/plants.js';
 import { audio } from './audio.js';
+import { load3d } from './drone3d.js';
 import { L } from '../i18n.js';
 
 const SPEEDS = [0.1, 0.25, 0.5, 1, 2, 4, 10, 30, 60];
@@ -30,6 +31,7 @@ export class FlightView {
     this.keys = this.keys.bind(this); this.keyup = this.keyup.bind(this);
     window.addEventListener('keydown', this.keys); window.addEventListener('keyup', this.keyup);
     this.ro = new ResizeObserver(() => { this.dirty = true; }); this.ro.observe(this.stage); this.ro.observe(this.scopeBox);
+    load3d().then(() => { this.dirty = true; });   // three.js loads only once a flight screen opens
   }
 
   on(ev, f) { this.handlers[ev].push(f); return () => { this.handlers[ev] = this.handlers[ev].filter((x) => x !== f); }; }
@@ -174,8 +176,10 @@ export class FlightView {
     this.branchBtn.disabled = !(this.session.canScrub && this.pending.length);
     this.branchBtn.textContent = this.pending.length ? L(`⑂ تفرَّع هنا مع: ${this.pending.map((p) => p.label).join('، ')}`, `⑂ Branch here with: ${this.pending.map((p) => p.label).join(', ')}`) : L('⑂ تفرَّع من هنا', '⑂ Branch from here');
     const cfg = this.session.cfg;
-    const auto = cfg?.ctrl?.mode !== 'manual';
-    this.badge.textContent = auto ? L('الطيار الآلي', 'AUTOPILOT') : L('يدوي', 'MANUAL');
+    const c = cfg?.ctrl || {}, auto = c.mode !== 'manual', st0 = c.structure ?? 'pid';
+    this.badge.textContent = !auto ? L('يدوي', 'MANUAL') : c.mode === 'relay' ? L('تشغيل/إطفاء', 'ON/OFF')
+      : st0 === 'graph' ? L('متحكّمك', 'YOUR CONTROLLER')
+      : st0 === 'pid' && !c.Kp && !c.Ki && !c.Kd ? L('حلقة مفتوحة', 'OPEN LOOP') : L('الطيار الآلي', 'AUTOPILOT');
     this.badge.className = `mode-badge ${auto ? 'auto' : 'manual'}`;
     this.stepBtn.disabled = st === 'done' || st === 'flying';
   }

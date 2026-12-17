@@ -94,6 +94,12 @@ for (const ch of CHAPTERS) {
         const where = `${m.id} beat ${i + 1} (${beat.kind})`;
         if (beat.kind === 'fly') {
           const setup = resolve(spec.setup, ctx);
+          if (spec.tryGraph) {   // Workshop: the starting blocks fail some case, the reference design passes every case
+            assert.ok(!spec.tryGraph(spec.start(), ctx).ok, `${where}: the starting blocks already pass`);
+            const res = spec.tryGraph(spec.solution, ctx);
+            assert.ok(res.ok, `${where}: the reference design fails: ${res.cases.filter((c) => !c.ok).map((c) => `${c.label}: ${c.msg}`).join('; ')}`);
+            continue;
+          }
           if (setup.stopWhen) { const r = manualPilot(setup, (run) => spec.check(run, ctx)); assert.ok(r.ok, `${where}: scripted manual pilot could not pass`); ctx.lastRun = null; continue; }
           const r = playFly(spec, ctx);
           assert.ok(r.passes.length > 0, `${where}: no passing tune found in the exposed controls`);

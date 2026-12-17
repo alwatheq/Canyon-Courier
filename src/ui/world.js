@@ -5,6 +5,7 @@
 import { createRng } from '../sim/rng.js';
 import { fmt, sgn } from './dom.js';
 import { L as tr } from '../i18n.js';   // aliased: L is the scene's left edge in the drawing code
+import { droneSprite, SPRITE_ASPECT } from './drone3d.js';
 
 export const PAL = {
   target: '#ffd27a', actual: '#fff4e0', measured: '#7fe3ff', ghost: '#d6c3b3',
@@ -68,43 +69,51 @@ export class World {
     const s = view.log[view.idx] || view.log[view.log.length - 1];
     const tNow = s ? s.t : 0;
 
-    // Sky
-    const sky = SKIES[tod];
-    const gr = g.createLinearGradient(0, 0, 0, H);
-    sky.forEach((c, i) => gr.addColorStop(i / (sky.length - 1), c));
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    if (tod === 'dawn' || tod === 'dusk') {
-      const sun = g.createRadialGradient(W * 0.78, H * 0.62, 4, W * 0.78, H * 0.62, H * 0.7);
-      sun.addColorStop(0, 'rgba(255,220,160,0.55)'); sun.addColorStop(1, 'rgba(255,200,140,0)');
-      g.fillStyle = sun; g.fillRect(0, 0, W, H);
-    }
-    if (tod === 'night') { const st = createRng(5); g.fillStyle = 'rgba(255,255,255,0.7)'; for (let i = 0; i < 70; i++) g.fillRect(st.next() * W, st.next() * H * 0.5, 1.2, 1.2); }
-
-    // Far mesas with parallax drift and haze
+    // Heater and tank missions plot a temperature or level, not a height: a plain chart panel, no canyon.
+    const chart = view.plant === 'thermal' || view.plant === 'process';
     const rock = ROCK[tod];
-    const drift = view.still ? 0 : tNow * 3;
-    for (let layer = 0; layer < 3; layer++) {
-      const key = `r${layer}-${Math.round(W / 40)}`;
-      if (!this.cache.has(key)) this.cache.set(key, ridge(11 + layer * 7, 60, 0, 1, 0.9));
-      const pts = this.cache.get(key);
-      const base = H * (0.42 + layer * 0.12), amp = H * (0.16 - layer * 0.03);
-      const off = drift * (layer + 1) * 0.6;
-      g.beginPath(); g.moveTo(-10, H);
-      for (let i = 0; i <= 60; i++) g.lineTo(i / 60 * (W + 60) - 30 - (off % 40), base + pts[i] * amp);
-      g.lineTo(W + 10, H); g.closePath();
-      g.fillStyle = rock[layer]; g.globalAlpha = 0.55 + layer * 0.15; g.fill(); g.globalAlpha = 1;
-      // strata lines on the mesas
-      g.strokeStyle = 'rgba(255,230,200,0.06)'; g.lineWidth = 1;
-      for (let k = 1; k < 4; k++) { g.beginPath(); for (let i = 0; i <= 60; i++) { const x = i / 60 * (W + 60) - 30 - (off % 40), y = base + pts[i] * amp + k * amp * 0.25; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
-      if (layer === 1 && sc.villages) this.villages(sc.villages, W, base, amp, pts, off);
-    }
-    const haze = g.createLinearGradient(0, H * 0.3, 0, H);
-    haze.addColorStop(0, 'rgba(255,220,190,0)'); haze.addColorStop(1, tod === 'night' ? 'rgba(10,10,30,0.35)' : 'rgba(255,215,180,0.18)');
-    g.fillStyle = haze; g.fillRect(0, 0, W, H);
+    if (chart) {
+      g.fillStyle = '#141013'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#1d171a'; g.fillRect(L, T, R - L, B - T);
+      g.strokeStyle = 'rgba(255,240,220,0.18)'; g.lineWidth = 1; g.strokeRect(L + 0.5, T + 0.5, R - L - 1, B - T - 1);
+    } else {
+      // Sky
+      const sky = SKIES[tod];
+      const gr = g.createLinearGradient(0, 0, 0, H);
+      sky.forEach((c, i) => gr.addColorStop(i / (sky.length - 1), c));
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      if (tod === 'dawn' || tod === 'dusk') {
+        const sun = g.createRadialGradient(W * 0.78, H * 0.62, 4, W * 0.78, H * 0.62, H * 0.7);
+        sun.addColorStop(0, 'rgba(255,220,160,0.55)'); sun.addColorStop(1, 'rgba(255,200,140,0)');
+        g.fillStyle = sun; g.fillRect(0, 0, W, H);
+      }
+      if (tod === 'night') { const st = createRng(5); g.fillStyle = 'rgba(255,255,255,0.7)'; for (let i = 0; i < 70; i++) g.fillRect(st.next() * W, st.next() * H * 0.5, 1.2, 1.2); }
 
-    // Near canyon walls framing the flight
-    this.wall(0, L - 8, H, rock[3], true, T, B);
-    this.wall(R + 8, W, H, rock[3], false, T, B);
+      // Far mesas with parallax drift and haze
+      const drift = view.still ? 0 : tNow * 3;
+      for (let layer = 0; layer < 3; layer++) {
+        const key = `r${layer}-${Math.round(W / 40)}`;
+        if (!this.cache.has(key)) this.cache.set(key, ridge(11 + layer * 7, 60, 0, 1, 0.9));
+        const pts = this.cache.get(key);
+        const base = H * (0.42 + layer * 0.12), amp = H * (0.16 - layer * 0.03);
+        const off = drift * (layer + 1) * 0.6;
+        g.beginPath(); g.moveTo(-10, H);
+        for (let i = 0; i <= 60; i++) g.lineTo(i / 60 * (W + 60) - 30 - (off % 40), base + pts[i] * amp);
+        g.lineTo(W + 10, H); g.closePath();
+        g.fillStyle = rock[layer]; g.globalAlpha = 0.55 + layer * 0.15; g.fill(); g.globalAlpha = 1;
+        // strata lines on the mesas
+        g.strokeStyle = 'rgba(255,230,200,0.06)'; g.lineWidth = 1;
+        for (let k = 1; k < 4; k++) { g.beginPath(); for (let i = 0; i <= 60; i++) { const x = i / 60 * (W + 60) - 30 - (off % 40), y = base + pts[i] * amp + k * amp * 0.25; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+        if (layer === 1 && sc.villages) this.villages(sc.villages, W, base, amp, pts, off);
+      }
+      const haze = g.createLinearGradient(0, H * 0.3, 0, H);
+      haze.addColorStop(0, 'rgba(255,220,190,0)'); haze.addColorStop(1, tod === 'night' ? 'rgba(10,10,30,0.35)' : 'rgba(255,215,180,0.18)');
+      g.fillStyle = haze; g.fillRect(0, 0, W, H);
+
+      // Near canyon walls framing the flight
+      this.wall(0, L - 8, H, rock[3], true, T, B);
+      this.wall(R + 8, W, H, rock[3], false, T, B);
+    }
 
     // Altitude ruler
     g.font = `${narrow ? 10 : 12}px ui-monospace, Menlo, Consolas, monospace`; g.textAlign = 'right'; g.textBaseline = 'middle';
@@ -144,7 +153,7 @@ export class World {
     }
 
     // Weather: streamers for wind, rain for sensor noise
-    this.weather(view, s, now, L, R, T, B);
+    this.weather(view, s, now, L, R, T, B, chart);
 
     // Ghost run and trail
     if (view.ghost) this.trail(view.ghost, X, Y, PAL.ghost, 0.55, [7, 5, 2, 5], view.ghost.length - 1);
@@ -267,11 +276,11 @@ export class World {
     g.strokeStyle = 'rgba(255,230,200,0.7)'; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(x0, yt); g.lineTo(x1, yt); g.stroke(); g.setLineDash([]);
   }
 
-  weather(view, s, now, L, R, T, B) {
+  weather(view, s, now, L, R, T, B, chart) {
     const g = this.g; if (!s) return;
     const load = s.load || 0;
     // Streamers on the walls: they hang straight in calm air and stream with the wind force.
-    const n = 4;
+    const n = chart ? 0 : 4;
     for (let i = 0; i < n; i++) {
       const sx = L + (i + 0.5) * (R - L) / n, sy = T + 6;
       const strength = Math.max(-1, Math.min(1, load / 4));
@@ -290,7 +299,7 @@ export class World {
     if (Math.abs(load) > 0.05) {
       g.fillStyle = PAL.ink; g.font = '11px "IBM Plex Sans Arabic", system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top';
       g.fillText(view.plant === 'thermal' ? (load > 0 ? tr(`ريح باردة تسرق ${fmt(load, 1)} W`, `cold wind takes ${fmt(load, 1)} W`) : tr(`دفء يضيف ${fmt(-load, 1)} W`, `warmth adds ${fmt(-load, 1)} W`)) : view.plant === 'process' ? tr(`اضطراب الحِمل ${fmt(load, 2)}`, `load disturbance ${fmt(load, 2)}`) : load > 0 ? tr(`ريح هابطة ${fmt(load, 1)} N`, `downdraft ${fmt(load, 1)} N`) : tr(`ريح صاعدة ${fmt(-load, 1)} N`, `updraft ${fmt(-load, 1)} N`), L + 6, T + 34);
-      if (!view.still) {
+      if (!view.still && !chart) {
         g.strokeStyle = 'rgba(255,240,220,0.35)'; g.lineWidth = 1.2;
         for (let i = 0; i < 18; i++) {
           const px = L + ((i * 97 + now * 0.05) % (R - L)), py = T + ((i * 53 + now * 0.12 * Math.sign(load) * Math.min(3, Math.abs(load))) % (B - T) + (B - T)) % (B - T);
@@ -340,6 +349,15 @@ export class World {
     g.fillStyle = '#c9925a'; g.fillRect(-3.5, -2, 7, 3);
     if (view.mood === 'wince') { g.strokeStyle = PAL.danger; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-4, 2); g.lineTo(4, 9); g.stroke(); }
     g.restore();
+    // 3D quadcopter (rotor speed ∝ √thrust); null until three.js is loaded or if WebGL is unavailable
+    const img = droneSprite({ tilt, rotor: Math.sqrt(thrustFrac), now, still: view.still });
+    if (img) {
+      g.restore();
+      const w = this.cv.clientWidth < 560 ? 70 : 88, hh = w / SPRITE_ASPECT;
+      g.drawImage(img, x - w / 2, y - hh / 2, w, hh);
+      this.hot.push({ id: 'drone', x: x - 28, y: y - 16, w: 56, h: 40, label: tr('العوسق', 'Kestrel') });
+      return;
+    }
     // body: a kestrel silhouette — swept wings carrying two ducted rotors and a tail
     g.fillStyle = '#20343f'; g.strokeStyle = '#f6ead8'; g.lineWidth = 1.2;
     g.beginPath(); g.moveTo(-24, -2); g.quadraticCurveTo(-10, -9, 0, -8); g.quadraticCurveTo(12, -8, 20, -3); g.lineTo(28, -6); g.lineTo(26, 0);

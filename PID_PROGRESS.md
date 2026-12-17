@@ -26,7 +26,8 @@ Branch: `claude/gracious-turing-0z4aee` · Brief: `Canyon-Courier-Claude.md`
 | 9 | Foundations, fundamentals-first rewrite of ch 1–4, glossary + math primer | done (b24443d) |
 | 10 | Book-structured curriculum (Åström & Hägglund 1995): parts, 9 new chapters, regression tests | done (85b64b8) |
 | 11 | Arabic Lab/Expedition/exam, browser suite in Arabic, docs | done (85b64b8) |
-| 12 | Bilingual: Arabic and English, switchable | done (this commit) |
+| 12 | Bilingual: Arabic and English, switchable | done (9eb6586) |
+| 13 | Workshop redesign (build PID from blocks), 3D drone, rotor-physics sound | done (this commit) |
 
 ## Acceptance checks
 
@@ -221,7 +222,7 @@ the printed output). "Inspected" means I looked at the screenshot myself; no hum
 - Not done: the requested "ponytail" skill is not in this environment's plugin or skill catalog; work
   proceeded without it. 3D was not built (see README limitations).
 
-### M12 — Arabic and English (this commit)
+### M12 — Arabic and English (commit 9eb6586)
 - Request: both languages, switchable. `src/i18n.js`: `LANG` from `?lang=` or localStorage `cc-lang`
   (default Arabic) and `L(ar, en)`; every user-facing string is written in both languages side by side, so
   text and logic stay single-sourced. The top-bar button stores the choice and reloads; `<html dir>`
@@ -246,6 +247,24 @@ the printed output). "Inspected" means I looked at the screenshot myself; no hum
   test:ui` 21 passed, 0 failed (rerun after excluding the bilingual `<noscript>` text from the
   leftover-Arabic probe, which had flagged it on every route).
 
+### M13 — the Workshop, 3D drone, rotor sound (this commit)
+- Request: fewer words, learn-by-building like Turing Complete, ideas from a list of teaching games, a
+  real drone model and sound. Design and the game-to-idea mapping: `docs/DESIGN.md`.
+- Simulator: a `graph` controller structure (`evalGraph` in `src/sim/controller.js`): rows of sub, add,
+  gain, previous value, slope and memory, evaluated every sample; block values logged as `g`.
+  `tests/graph.test.mjs`: P + D built from blocks matches the built-in PD to 1e-9; a hand-built running
+  sum equals the memory block; P without hover thrust sags.
+- `src/ui/build.js`: the block editor (live value of every block at the scope cursor), test cases flown
+  headlessly with the same design, "Watch" a failed case, records (blocks, settling, overshoot).
+  `src/game/content/workshop.js`: worlds W1–W4, 7 missions, shown first on the map.
+- Solvability: for every Workshop level the content test asserts the starting blocks fail and a
+  reference design passes every case. Browser check: wiring `r − y` passes both cases, the hand replay runs.
+- 3D drone (`src/ui/drone3d.js`, three.js vendored in `vendor/three/`, MIT) and rotor-physics synth
+  (`src/ui/audio.js`) by a subagent; non-drone plants now get a plain backdrop instead of the canyon,
+  and the mode badge reads OPEN LOOP / ON/OFF / YOUR CONTROLLER / AUTOPILOT / MANUAL.
+- Results after the last code change: `npm test` 301 pass, 0 fail; `npm run test:ui` 23 passed, 0 failed
+  (includes the Workshop check at desktop and phone).
+
 ## Remaining limitations
 - No human playtests (script in README). Nothing here measures learning.
 - Linear analyses (Bode, FOPDT/SIMC) ignore limits and the floor; screens say so.
@@ -253,7 +272,6 @@ the printed output). "Inspected" means I looked at the screenshot myself; no hum
 - Cosmetic: tall floor rocks can hide the lower ruler; at 200 % zoom the flight stage is short and the
   drone sprite overlaps ruler labels; the transport bar stays visible on report screens; phone keeper
   card is dense.
-- The requested "ponytaill"/"ponytail" skill does not exist in this environment; work proceeded without it.
 - No native Arabic or English reviewer has read the text; the English is a translation checked by script
   and by rendering, not by a human editor.
 - The PPI controller is theory only; split range is computed,

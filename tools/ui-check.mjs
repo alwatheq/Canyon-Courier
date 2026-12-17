@@ -241,6 +241,26 @@ await section('reduced motion', async () => {
   await ctx.close();
 });
 
+// ---- 3b. Workshop: wire a block in the editor, fly, every test case graded ----------------------
+for (const size of ['desktop', 'phone']) await section(`workshop ${size}`, async () => {
+  const { ctx, page } = await newPage(size);
+  await page.goto(`${BASE}#m/w2-error`); await wait(page, 600);
+  const startFails = async () => { await page.locator('button.launch').click(); await page.locator('.transport button', { hasText: 'إلى النهاية' }).click(); await wait(page, 300); return (await page.locator('.keeper-card .feedback .bad').count()) > 0; };
+  const failedFirst = await startFails();
+  await page.locator('.build select').first().selectOption('r'); await wait(page, 200);
+  await page.locator('button.launch').click(); await page.locator('.transport button', { hasText: 'إلى النهاية' }).click(); await wait(page, 400);
+  const passed = (await page.locator('.keeper-card .feedback .ok').count()) > 0;
+  const cases = await page.locator('.cases li.ok').count();
+  await page.screenshot({ path: `${OUT}${size}-workshop.png`, fullPage: size === 'phone' });
+  // The replay beat of W1 (the player's own hand inputs, one gust) loads and flies without errors.
+  await page.goto(`${BASE}#m/w1-hand`); await wait(page, 500);
+  await page.evaluate(() => window.app.screen.show(1)); await wait(page, 600);
+  await page.locator('.transport button', { hasText: 'إلى النهاية' }).click(); await wait(page, 300);
+  const replayed = (await page.locator('.beat-replay .bad').count()) > 0;
+  ok(`workshop ${size}: start fails, wiring r − y passes both cases, hand replay runs`, failedFirst && passed && cases === 2 && replayed && page.errors.length === 0, `start fails ${failedFirst}, passed ${passed}, cases ${cases}, replay ${replayed}; ${page.errors.join('; ')}`);
+  await ctx.close();
+});
+
 // ---- 4. exam end to end and an Expedition leg ----------------------------------------------------
 async function examRun(size) {
   const { ctx, page } = await newPage(size);
