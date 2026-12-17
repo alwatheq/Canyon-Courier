@@ -7,8 +7,9 @@ import { workedSample } from '../game/numbers.js';
 import { createRng, hashSeed } from '../sim/rng.js';
 import { numeric, choice } from './beats.js';
 import { drone, scene } from '../game/content/common.js';
+import { L } from '../i18n.js';
 
-export const MASTERY_AR = { prediction: 'التنبؤ', control: 'التحكم', explanation: 'التفسير', transfer: 'النقل إلى حالة جديدة' };
+export const MASTERY_AR = { prediction: L('التنبؤ', 'prediction'), control: L('التحكم', 'control'), explanation: L('التفسير', 'explanation'), transfer: L('النقل إلى حالة جديدة', 'transfer to a new case') };
 
 export class MissionScreen {
   constructor(app, chapter, mission) {
@@ -24,17 +25,17 @@ export class MissionScreen {
   mount(root) {
     const m = this.mission, ch = this.chapter;
     this.objEl = h('p.objective', { 'aria-live': 'polite' });
-    this.pips = h('ol.pips', { 'aria-label': 'خطوات المهمة' });
+    this.pips = h('ol.pips', { 'aria-label': L('خطوات المهمة', 'Steps in this mission') });
     this.head = h('header.mhead', {},
-      h('button.btn.small.back', { type: 'button', onclick: () => this.app.go('map'), 'aria-label': 'العودة إلى خريطة الوادي' }, '→ الخريطة'),
-      h('div.mtitle', {}, h('span.chap', {}, ch.num ? `${ch.partLabel ? ch.partLabel + ' · ' : ''}الفصل ${ch.num} · ${ch.title}` : ch.title), h('h1', {}, m.title)),
+      h('button.btn.small.back', { type: 'button', onclick: () => this.app.go('map'), 'aria-label': L('العودة إلى خريطة الوادي', 'Back to the canyon map') }, L('→ الخريطة', '← Map')),
+      h('div.mtitle', {}, h('span.chap', {}, ch.num ? L(`${ch.partLabel ? ch.partLabel + ' · ' : ''}الفصل ${ch.num} · ${ch.title}`, `${ch.partLabel ? ch.partLabel + ' · ' : ''}Chapter ${ch.num} · ${ch.title}`) : ch.title), h('h1', {}, m.title)),
       this.objEl, this.pips);
     this.fvRoot = h('div.fv-root');
     this.say = h('p.say');
     this.beatUI = h('div.beat-ui');
     this.explainBox = h('div.explain');
-    this.card = h('aside.keeper-card', { 'aria-label': 'صاحب القنديل' },
-      h('div.keeper-head', {}, h('span.lantern', { 'aria-hidden': 'true' }), h('span', {}, 'صاحب القنديل')), this.say, this.beatUI, this.explainBox);
+    this.card = h('aside.keeper-card', { 'aria-label': L('صاحب القنديل', 'The lantern keeper') },
+      h('div.keeper-head', {}, h('span.lantern', { 'aria-hidden': 'true' }), h('span', {}, L('صاحب القنديل', 'The lantern keeper'))), this.say, this.beatUI, this.explainBox);
     // Missions whose beats draw their own plots on the card (2×2 loops, computed maps) hide the canyon
     // stage instead of showing a drone that has nothing to do with the lesson.
     this.root = h('div.screen.mission', {}, this.head, h(m.noStage ? 'div.mbody.no-stage' : 'div.mbody', {}, this.fvRoot, this.card));
@@ -94,15 +95,15 @@ export class MissionScreen {
     const mast = p.mastery(this.chapter.id);
     const nextM = this.app.nextMission(this.mission.id);
     clear(this.beatUI);
-    this.api.keeper(this.mission.outro ?? 'وصلت الشحنة، وأضاءت نافذةٌ أسفلَ الوادي.', 'cheer');
-    this.objEl.textContent = 'أنجزتَ المهمة';
+    this.api.keeper(this.mission.outro ?? L('وصلت الشحنة، وأضاءت نافذةٌ أسفلَ الوادي.', 'Delivered. A window lights up down the valley.'), 'cheer');
+    this.objEl.textContent = L('أنجزتَ المهمة', 'Mission complete');
     this.beatUI.append(h('div.results', {},
-      h('h3', {}, 'أنجزتَ المهمة'),
+      h('h3', {}, L('أنجزتَ المهمة', 'Mission complete')),
       h('ul.mastery', {}, ...['prediction', 'control', 'explanation', 'transfer'].map((k) => h(`li.${mast[k] ? 'yes' : 'no'}`, {}, `${mast[k] ? '✓' : '○'} ${MASTERY_AR[k]}`))),
-      h('p.small', {}, mast.mastered ? `أتقنتَ الفصل ${this.chapter.num}: تنبّأتَ وتحكّمتَ وفسّرتَ ونقلتَ ما تعلّمتَه إلى حالة جديدة.` : 'لا يُحسب الإتقان إلا باجتماع أربعة: تنبؤ صحيح من أول محاولة، وطيرة ناجحة، وتفسير صحيح من أول محاولة، وحالة جديدة تجتازها. ولا تكفي الشحنات وحدها.'),
-      h('div.row', {}, nextM ? h('button.btn.primary', { type: 'button', onclick: () => this.app.openMission(nextM.chapter, nextM.mission) }, `التالية: ${nextM.mission.title} ←`) : null,
-        h('button.btn', { type: 'button', onclick: () => this.app.go('map') }, 'خريطة الوادي'))));
-    this.app.toast(`أنجزتَ «${this.mission.title}»`);
+      h('p.small', {}, mast.mastered ? L(`أتقنتَ الفصل ${this.chapter.num}: تنبّأتَ وتحكّمتَ وفسّرتَ ونقلتَ ما تعلّمتَه إلى حالة جديدة.`, `Chapter ${this.chapter.num} mastered: you predicted, controlled, explained and transferred what you learned to a new case.`) : L('لا يُحسب الإتقان إلا باجتماع أربعة: تنبؤ صحيح من أول محاولة، وطيرة ناجحة، وتفسير صحيح من أول محاولة، وحالة جديدة تجتازها. ولا تكفي الشحنات وحدها.', 'Mastery needs all four: a correct first-try prediction, a successful flight, a correct first-try explanation and a passed new case. Deliveries alone are not enough.')),
+      h('div.row', {}, nextM ? h('button.btn.primary', { type: 'button', onclick: () => this.app.openMission(nextM.chapter, nextM.mission) }, L(`التالية: ${nextM.mission.title} ←`, `Next: ${nextM.mission.title} →`)) : null,
+        h('button.btn', { type: 'button', onclick: () => this.app.go('map') }, L('خريطة الوادي', 'Canyon map')))));
+    this.app.toast(L(`أنجزتَ «${this.mission.title}»`, `Completed “${this.mission.title}”`));
   }
 
   // Three linked depths. “Show the numbers” always uses the sample under the cursor.
@@ -110,17 +111,17 @@ export class MissionScreen {
     const ex = this.mission.explain;
     clear(this.explainBox);
     if (!ex) return;
-    const tabs = ['ماذا جرى؟', 'بالأرقام', 'الاشتقاق'];
+    const tabs = [L('ماذا جرى؟', 'What happened?'), L('بالأرقام', 'The numbers'), L('الاشتقاق', 'Derivation')];
     const panes = tabs.map(() => h('div.pane'));
     const btns = tabs.map((t, i) => h('button.tab', { type: 'button', role: 'tab', 'aria-selected': String(i === 0), onclick: () => sel(i) }, t));
     const sel = (i) => { btns.forEach((b, j) => b.setAttribute('aria-selected', String(i === j))); panes.forEach((p, j) => { p.hidden = i !== j; }); this.depth = i; this.refreshNumbers(); };
-    this.explainBox.append(h('details.explain-box', { open: false }, h('summary', {}, 'اشرح لي هذه الطيرة'), h('div.tabs', { role: 'tablist' }, btns), ...panes));
+    this.explainBox.append(h('details.explain-box', { open: false }, h('summary', {}, L('اشرح لي هذه الطيرة', 'Explain this flight')), h('div.tabs', { role: 'tablist' }, btns), ...panes));
     this.panes = panes; panes.forEach((p, j) => { p.hidden = j !== 0; });
     // Show me
     panes[0].append(this.showText = h('p'));
     if (ex.showCase) this.caseSlot(panes[0], ex.showCase);
     // Numbers
-    panes[1].append(this.numList = h('ol.numbers'), h('p.small', {}, 'حرّك مؤشر الراسم لتحسب أي عيّنة أخرى.'));
+    panes[1].append(this.numList = h('ol.numbers'), h('p.small', {}, L('حرّك مؤشر الراسم لتحسب أي عيّنة أخرى.', 'Move the scope cursor to work through any other sample.')));
     if (ex.numbersCase) this.caseSlot(panes[1], ex.numbersCase);
     // Derive
     for (const para of [].concat(ex.derive || [])) panes[2].append(typeof para === 'string' ? h('p', { rich: para }) : para);
@@ -129,12 +130,12 @@ export class MissionScreen {
   }
 
   caseSlot(pane, spec) {
-    const holder = h('div.newcase', {}, h('h4', {}, 'حالة جديدة'));
-    const b = h('button.btn.small', { type: 'button' }, 'جرّب حالة جديدة');
+    const holder = h('div.newcase', {}, h('h4', {}, L('حالة جديدة', 'New case')));
+    const b = h('button.btn.small', { type: 'button' }, L('جرّب حالة جديدة', 'Try a new case'));
     b.addEventListener('click', () => {
       b.remove();
       const beat = spec.type === 'choice' ? choice({ ...spec, record: 'explanation' }) : numeric({ ...spec, record: 'explanation' });
-      beat.enter({ ...this.api, ui: (el) => holder.append(el), keeper: () => {}, objective: () => {}, next: () => holder.append(h('p.small', {}, 'قُوبل جوابك بالمحاكاة.')) });
+      beat.enter({ ...this.api, ui: (el) => holder.append(el), keeper: () => {}, objective: () => {}, next: () => holder.append(h('p.small', {}, L('قُوبل جوابك بالمحاكاة.', 'Your answer was checked against the simulation.'))) });
     });
     holder.append(b); pane.append(holder);
   }

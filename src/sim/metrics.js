@@ -1,17 +1,19 @@
 // Mission metrics, all computed from the flight log. Every metric states its definition, because
 // the game shows these definitions to the player next to the number.
 
+import { L } from '../i18n.js';
+
 export const METRIC_DEFS = {
-  rise: 'زمن الصعود 10–90 %: الزمن من بلوغ 10 % من تغيّر الهدف إلى بلوغ 90 % منه، مقيسًا على الارتفاع الحقيقي.',
-  overshoot: 'التجاوز: كم تتخطى القمة الهدفَ الجديد، نسبةً مئوية من تغيّر الهدف.',
-  peak: 'القمة: أعلى ارتفاع حقيقي بعد الإقلاع.',
-  settle: 'زمن الاستقرار: آخر دخول للمنحنى إلى النطاق المذكور ثم بقاؤه فيه. يجب أن يبقى فيه نافذة المراقبة كلها، وإلا قيل «لم يستقر».',
-  finalError: 'الخطأ في النافذة الأخيرة: متوسط (الهدف − الارتفاع الحقيقي) في النافذة الأخيرة. الموجب يعني تحت الهدف.',
-  iae: 'تكامل الخطأ المطلق IAE: ∫|الهدف − الارتفاع الحقيقي| dt على المدة المذكورة.',
-  sat: 'زمن التشبع: مجموع الزمن الذي خرج فيه الأمر المطلوب عن حدود المشغّل.',
-  tv: 'التغيّر الكلي للأمر: Σ|u[k] − u[k−1]|، مقياس لمقدار ما يُجهَد المحرك.',
-  hold: 'الإمساك: يبقى الارتفاع الحقيقي في نطاق الهدف المدة المذكورة، وينتهي قبل المهلة.',
-  peakAccel: 'أقصى تسارع: أكبر |ÿ| تحسّه القارورة.',
+  rise: L('زمن الصعود 10–90 %: الزمن من بلوغ 10 % من تغيّر الهدف إلى بلوغ 90 % منه، مقيسًا على الارتفاع الحقيقي.', '10–90 % rise time: the time from reaching 10 % of the target change to reaching 90 % of it, measured on true height.'),
+  overshoot: L('التجاوز: كم تتخطى القمة الهدفَ الجديد، نسبةً مئوية من تغيّر الهدف.', 'Overshoot: how far the peak passes the new target, as a percentage of the target change.'),
+  peak: L('القمة: أعلى ارتفاع حقيقي بعد الإقلاع.', 'Peak: the highest true height after launch.'),
+  settle: L('زمن الاستقرار: آخر دخول للمنحنى إلى النطاق المذكور ثم بقاؤه فيه. يجب أن يبقى فيه نافذة المراقبة كلها، وإلا قيل «لم يستقر».', 'Settling time: the last time the trace enters the stated band and then stays inside it. It must stay inside for the whole observation window, or it is reported as “never settled”.'),
+  finalError: L('الخطأ في النافذة الأخيرة: متوسط (الهدف − الارتفاع الحقيقي) في النافذة الأخيرة. الموجب يعني تحت الهدف.', 'Final-window error: the mean of (target − true height) over the last window. Positive means below the target.'),
+  iae: L('تكامل الخطأ المطلق IAE: ∫|الهدف − الارتفاع الحقيقي| dt على المدة المذكورة.', 'Integrated absolute error IAE: ∫|target − true height| dt over the stated interval.'),
+  sat: L('زمن التشبع: مجموع الزمن الذي خرج فيه الأمر المطلوب عن حدود المشغّل.', 'Saturation time: the total time the requested command lay outside the actuator limits.'),
+  tv: L('التغيّر الكلي للأمر: Σ|u[k] − u[k−1]|، مقياس لمقدار ما يُجهَد المحرك.', 'Total command variation: Σ|u[k] − u[k−1]|, a measure of how hard the motor is worked.'),
+  hold: L('الإمساك: يبقى الارتفاع الحقيقي في نطاق الهدف المدة المذكورة، وينتهي قبل المهلة.', 'Hold: true height stays within the band of the target for the stated duration, finishing before the deadline.'),
+  peakAccel: L('أقصى تسارع: أكبر |ÿ| تحسّه القارورة.', 'Peak acceleration: the largest |ÿ| felt by the vial.'),
 };
 
 const lerp = (a, b, f) => a + (b - a) * f;

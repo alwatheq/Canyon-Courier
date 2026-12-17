@@ -6,6 +6,7 @@ import { createProgress } from './game/progress.js';
 import { CHAPTERS, PARTS, allMissions, findMission } from './game/content/index.js';
 import { MissionScreen, MASTERY_AR } from './ui/mission.js';
 import { audio } from './ui/audio.js';
+import { L, LANG, setLang } from './i18n.js';
 
 class App {
   constructor(root) {
@@ -19,10 +20,11 @@ class App {
   }
 
   chrome() {
-    this.muteBtn = h('button.btn.small.icon', { type: 'button', 'aria-pressed': String(audio.muted), onclick: () => this.toggleMute() }, audio.muted ? '🔇 الصوت مكتوم' : '🔊 الصوت يعمل');
-    this.bar = h('nav.appbar', { 'aria-label': 'اللعبة' },
-      h('a.brand', { href: '#map' }, h('span.brand-mark', { 'aria-hidden': 'true' }), 'ساعي الوادي'),
-      h('div.appbar-right', {}, h('a.btn.small', { href: '#glossary' }, '📖 المسرد'), h('a.btn.small', { href: '#primer' }, '∫ تمهيد رياضي'), h('button.btn.small', { type: 'button', onclick: () => this.help() }, '⌨ المفاتيح'), this.muteBtn));
+    this.muteBtn = h('button.btn.small.icon', { type: 'button', 'aria-pressed': String(audio.muted), onclick: () => this.toggleMute() }, audio.muted ? L('🔇 الصوت مكتوم', '🔇 Sound off') : L('🔊 الصوت يعمل', '🔊 Sound on'));
+    this.bar = h('nav.appbar', { 'aria-label': L('اللعبة', 'Game') },
+      h('a.brand', { href: '#map' }, h('span.brand-mark', { 'aria-hidden': 'true' }), L('ساعي الوادي', 'Canyon Courier')),
+      h('div.appbar-right', {}, h('a.btn.small', { href: '#glossary' }, L('📖 المسرد', '📖 Glossary')), h('a.btn.small', { href: '#primer' }, L('∫ تمهيد رياضي', '∫ Math primer')), h('button.btn.small', { type: 'button', onclick: () => this.help() }, L('⌨ المفاتيح', '⌨ Controls')), this.muteBtn,
+        h('button.btn.small.lang', { type: 'button', lang: L('en', 'ar'), onclick: () => setLang(L('en', 'ar')) }, L('English', 'العربية'))));
     this.main = h('main#screen');
     this.toastEl = h('div.toast', { role: 'status', 'aria-live': 'polite' });
     this.root.append(this.bar, this.main, this.toastEl, h('div#live.sr-only', { 'aria-live': 'polite' }));
@@ -30,7 +32,7 @@ class App {
 
   toggleMute() {
     const m = !audio.muted; audio.setMuted(m); this.progress.setting('muted', m);
-    this.muteBtn.textContent = m ? '🔇 الصوت مكتوم' : '🔊 الصوت يعمل'; this.muteBtn.setAttribute('aria-pressed', String(m));
+    this.muteBtn.textContent = m ? L('🔇 الصوت مكتوم', '🔇 Sound off') : L('🔊 الصوت يعمل', '🔊 Sound on'); this.muteBtn.setAttribute('aria-pressed', String(m));
   }
 
   toast(text) { this.toastEl.textContent = text; this.toastEl.classList.add('show'); clearTimeout(this.tt); this.tt = setTimeout(() => this.toastEl.classList.remove('show'), 2600); }
@@ -58,7 +60,7 @@ class App {
     this.screen = new MissionScreen(this, chapter, mission);
     this.screen.mount(this.main);
     this.screen.fv.villages = this.villagesLit();
-    document.title = `${mission.title} · ساعي الوادي`;
+    document.title = `${mission.title} · ${L('ساعي الوادي', 'Canyon Courier')}`;
   }
 
   nextMission(id) {
@@ -69,26 +71,26 @@ class App {
   villagesLit() { return Math.min(6, CHAPTERS.filter((c) => c.missions.some((m) => this.progress.missionDone(m.id))).length); }
 
   map() {
-    document.title = 'ساعي الوادي — تعلَّم التحكم PID';
+    document.title = L('ساعي الوادي — تعلَّم التحكم PID', 'Canyon Courier — learn PID control');
     const p = this.progress;
     const next = this.firstUnfinished();
     const hero = h('section.hero', {},
       h('div.hero-text', {},
-        h('h1', {}, 'ساعي الوادي'),
-        h('p.lede', {}, 'احمل الدواء في وادٍ تعصف به الريح، وتعلَّم التحكم بالتغذية الراجعة من أوله: تتنبأ ثم تطير ثم تقيس ثم تصلح. نبدأ بما تعرفه من المشتقة والتكامل، وننتهي إلى ما يعرفه مهندس التحكم المحترف، على ترتيب كتاب أستروم وهاغلوند «متحكمات PID».'),
+        h('h1', {}, L('ساعي الوادي', 'Canyon Courier')),
+        h('p.lede', {}, L('احمل الدواء في وادٍ تعصف به الريح، وتعلَّم التحكم بالتغذية الراجعة من أوله: تتنبأ ثم تطير ثم تقيس ثم تصلح. نبدأ بما تعرفه من المشتقة والتكامل، وننتهي إلى ما يعرفه مهندس التحكم المحترف، على ترتيب كتاب أستروم وهاغلوند «متحكمات PID».', 'Carry medicine up a storm canyon and learn feedback control from the ground up: predict, fly, measure, fix. We start from what you know (derivatives and integrals) and end where a professional control engineer works, following Åström and Hägglund\'s book PID Controllers.')),
         h('div.row', {},
-          next ? h('button.btn.primary.big', { type: 'button', onclick: () => this.openMission(next.chapter, next.mission), autofocus: true }, allMissions().some((x) => p.missionDone(x.mission.id)) ? `تابِع: ${next.mission.title} ←` : 'ابدأ الطيران ←') : h('span.done-all', {}, 'أنجزتَ مهام المدرسة كلها.'),
-          h('a.btn', { href: '#lab' }, 'المختبر'),
-          h('a.btn', { href: '#expedition' }, 'الرحلة'),
-          h('a.btn', { href: '#exam' }, 'الامتحان النهائي')),
-        h('p.small', {}, `الشحنات: ${p.data.deliveries} · الفصول المتقَنة: ${CHAPTERS.filter((c) => p.mastery(c.id).mastered).length} من ${CHAPTERS.length}`)),
+          next ? h('button.btn.primary.big', { type: 'button', onclick: () => this.openMission(next.chapter, next.mission), autofocus: true }, allMissions().some((x) => p.missionDone(x.mission.id)) ? L(`تابِع: ${next.mission.title} ←`, `Continue: ${next.mission.title} →`) : L('ابدأ الطيران ←', 'Start flying →')) : h('span.done-all', {}, L('أنجزتَ مهام المدرسة كلها.', 'You have finished every Flight School mission.')),
+          h('a.btn', { href: '#lab' }, L('المختبر', 'Lab')),
+          h('a.btn', { href: '#expedition' }, L('الرحلة', 'Expedition')),
+          h('a.btn', { href: '#exam' }, L('الامتحان النهائي', 'Final exam'))),
+        h('p.small', {}, L(`الشحنات: ${p.data.deliveries} · الفصول المتقَنة: ${CHAPTERS.filter((c) => p.mastery(c.id).mastered).length} من ${CHAPTERS.length}`, `Deliveries: ${p.data.deliveries} · chapters mastered: ${CHAPTERS.filter((c) => p.mastery(c.id).mastered).length} of ${CHAPTERS.length}`))),
       h('canvas.hero-art', { 'aria-hidden': 'true' }));
     const chapterLi = (ch) => {
       const mast = p.mastery(ch.id);
       const done = ch.missions.filter((m) => p.missionDone(m.id)).length;
       return h('li.chapter', { class: mast.mastered ? 'mastered' : done ? 'started' : '' },
         h('div.ch-head', {}, h('span.ch-num', {}, ch.num ?? '•'), h('div', {}, h('h2', {}, ch.title), h('p.small', {}, ch.skill))),
-        h('div.ch-mastery', { 'aria-label': 'الإتقان' }, ...['prediction', 'control', 'explanation', 'transfer'].map((k) => h(`span.mk.${mast[k] ? 'yes' : 'no'}`, { title: MASTERY_AR[k] }, { prediction: 'تنبؤ', control: 'تحكم', explanation: 'تفسير', transfer: 'نقل' }[k]))),
+        h('div.ch-mastery', { 'aria-label': L('الإتقان', 'Mastery') }, ...['prediction', 'control', 'explanation', 'transfer'].map((k) => h(`span.mk.${mast[k] ? 'yes' : 'no'}`, { title: MASTERY_AR[k] }, { prediction: L('تنبؤ', 'Predict'), control: L('تحكم', 'Control'), explanation: L('تفسير', 'Explain'), transfer: L('نقل', 'Transfer') }[k]))),
         h('ul.missions', {}, ...ch.missions.map((m) => h('li', {}, h('button.mission-btn', { type: 'button', class: p.missionDone(m.id) ? 'done' : next?.mission.id === m.id ? 'next' : '', onclick: () => this.openMission(ch, m) }, p.missionDone(m.id) ? '✓ ' : next?.mission.id === m.id ? '◀ ' : '', m.title)))));
     };
     const parts = h('div.parts');
@@ -98,24 +100,25 @@ class App {
       parts.append(h('section.part', {}, h('h2.section', {}, part.title), h('p.small.part-note', {}, part.note), h('ol.chapters', { 'aria-label': part.title }, chs.map(chapterLi))));
     }
     const extras = h('section.extras', {},
-      h('div.extra', {}, h('h2', {}, 'المختبر'), h('p', {}, 'كل الإعدادات، والتجربة المرجعية، وأحداث في أثناء الطيران، والمقارنة بين طيرتين، ومخططات بودي والأقطاب، والتصدير إلى CSV.'), h('a.btn', { href: '#lab' }, 'افتح المختبر')),
-      h('div.extra', {}, h('h2', {}, 'الرحلة'), h('p', {}, 'طرق متجددة في وادي العاصفة: أوصِل خمس قوارير قبل أن تُطبِق العاصفة.'), h('a.btn', { href: '#expedition' }, 'خطِّط طريقًا')),
-      h('div.extra', {}, h('h2', {}, 'الامتحان النهائي'), h('p', {}, 'رافعة لم ترها، وتجارب معدودة، وتصميم يُجمَّد ثم يُختبر في حالات لم ترها، ومتدرّب تصحّح فهمه.'), h('a.btn', { href: '#exam' }, 'ادخل الامتحان')),
-      h('div.extra', {}, h('h2', {}, 'المرجع'), h('p', {}, 'مسرد المصطلحات بالعربية والإنجليزية، وتمهيد رياضي من المشتقة والتكامل إلى تحويل لابلاس والأعداد المركبة.'), h('a.btn', { href: '#glossary' }, 'المسرد'), ' ', h('a.btn', { href: '#primer' }, 'التمهيد الرياضي')));
+      h('div.extra', {}, h('h2', {}, L('المختبر', 'Lab')), h('p', {}, L('كل الإعدادات، والتجربة المرجعية، وأحداث في أثناء الطيران، والمقارنة بين طيرتين، ومخططات بودي والأقطاب، والتصدير إلى CSV.', 'Every setting, the reference experiment, live events, A/B comparison, Bode and pole plots, CSV export.')), h('a.btn', { href: '#lab' }, L('افتح المختبر', 'Open the Lab'))),
+      h('div.extra', {}, h('h2', {}, L('الرحلة', 'Expedition')), h('p', {}, L('طرق متجددة في وادي العاصفة: أوصِل خمس قوارير قبل أن تُطبِق العاصفة.', 'Fresh routes through the storm valley: deliver five vials before the storm closes in.')), h('a.btn', { href: '#expedition' }, L('خطِّط طريقًا', 'Plan a route'))),
+      h('div.extra', {}, h('h2', {}, L('الامتحان النهائي', 'Final exam')), h('p', {}, L('رافعة لم ترها، وتجارب معدودة، وتصميم يُجمَّد ثم يُختبر في حالات لم ترها، ومتدرّب تصحّح فهمه.', 'A winch you have never seen, a few tests, a frozen design tried on unseen cases, and a trainee to correct.')), h('a.btn', { href: '#exam' }, L('ادخل الامتحان', 'Enter the exam'))),
+      h('div.extra', {}, h('h2', {}, L('المرجع', 'Reference')), h('p', {}, L('مسرد المصطلحات بالعربية والإنجليزية، وتمهيد رياضي من المشتقة والتكامل إلى تحويل لابلاس والأعداد المركبة.', 'A glossary of terms in English and Arabic, and a math primer from derivatives and integrals to the Laplace transform and complex numbers.')), h('a.btn', { href: '#glossary' }, L('المسرد', 'Glossary')), ' ', h('a.btn', { href: '#primer' }, L('التمهيد الرياضي', 'Math primer'))));
     const screen = h('div.screen.map', {}, hero, parts, extras,
-      h('footer.mapfoot', {}, h('button.btn.small', { type: 'button', onclick: () => { if (confirm('أتمحو كل تقدّمك في «ساعي الوادي» على هذا الجهاز؟')) { p.reset(); this.route(); } } }, 'امحُ التقدّم'),
-        h('button.btn.small', { type: 'button', onclick: () => { const blob = p.export(); navigator.clipboard?.writeText(blob); this.toast('نُسخ حفظك إلى الحافظة'); } }, 'انسخ الحفظ')));
+      h('footer.mapfoot', {}, h('button.btn.small', { type: 'button', onclick: () => { if (confirm(L('أتمحو كل تقدّمك في «ساعي الوادي» على هذا الجهاز؟', 'Erase all your Canyon Courier progress on this device?'))) { p.reset(); this.route(); } } }, L('امحُ التقدّم', 'Erase progress')),
+        h('button.btn.small', { type: 'button', onclick: () => { const blob = p.export(); navigator.clipboard?.writeText(blob); this.toast(L('نُسخ حفظك إلى الحافظة', 'Save copied to the clipboard')); } }, L('انسخ الحفظ', 'Copy save'))));
     this.main.append(screen);
     paintHero(screen.querySelector('.hero-art'), this.villagesLit());
   }
 
   help() {
-    const d = h('dialog.help', { 'aria-label': 'المفاتيح' },
-      h('h2', {}, 'المفاتيح'),
+    const d = h('dialog.help', { 'aria-label': L('المفاتيح', 'Controls') },
+      h('h2', {}, L('المفاتيح', 'Controls')),
       h('table', {}, h('tbody', {},
-        ...[['المسافة', 'أقلِع / توقّف / تابِع (إذا لم يكن التركيز على زر أو حقل)'], ['R', 'أعِد الطيرة بالظروف نفسها'], ['.', 'تقدّم عيّنةً واحدة'], ['↑ / W ، ↓ / S', 'دفع يدوي فوق التحويم أو دونه (اضغط مطوّلًا)'], ['← → على منزلق الكسب', 'غيِّر الكسب (مع Shift خطوة أدق)'], ['← → على الراسم', 'حرِّك المؤشر عيّنة (مع Shift عشرًا)'], ['مفتاح الإشارات', 'نقرة تُخفي الإشارة، ونقرتان (أو Shift+Enter) تعرضها وحدها'], ['تفرَّع من هنا', 'أوقِف الطيرة أو أتمّها، وحرّك المؤشر، وغيّر كسبًا واحدًا، ثم تفرَّع: يُعاد الماضي كما كان بالضبط']].map(([k, v]) => h('tr', {}, h('th', {}, h('kbd', {}, k)), h('td', {}, v))))),
-      h('p.small', {}, 'باللمس: اضغط مطوّلًا على ▲ ▼ لتطير بيدك، واسحب على الراسم لتحرّك المؤشر، ولكل كسب زرّا − / + وخانة عدد تكتب فيها.'),
-      h('form', { method: 'dialog' }, h('button.btn.primary', {}, 'أغلِق')));
+        ...L([['المسافة', 'أقلِع / توقّف / تابِع (إذا لم يكن التركيز على زر أو حقل)'], ['R', 'أعِد الطيرة بالظروف نفسها'], ['.', 'تقدّم عيّنةً واحدة'], ['↑ / W ، ↓ / S', 'دفع يدوي فوق التحويم أو دونه (اضغط مطوّلًا)'], ['← → على منزلق الكسب', 'غيِّر الكسب (مع Shift خطوة أدق)'], ['← → على الراسم', 'حرِّك المؤشر عيّنة (مع Shift عشرًا)'], ['مفتاح الإشارات', 'نقرة تُخفي الإشارة، ونقرتان (أو Shift+Enter) تعرضها وحدها'], ['تفرَّع من هنا', 'أوقِف الطيرة أو أتمّها، وحرّك المؤشر، وغيّر كسبًا واحدًا، ثم تفرَّع: يُعاد الماضي كما كان بالضبط']],
+          [['Space', 'Launch / pause / resume (when focus is not on a button or field)'], ['R', 'Retry with exactly the same conditions'], ['.', 'Advance one controller sample'], ['↑ / W, ↓ / S', 'Manual thrust above / below hover (hold)'], ['← → on a gain slider', 'Adjust the gain (Shift = finer step)'], ['← → on the scope', 'Move the cursor one sample (Shift = 10)'], ['Scope legend', 'Click hides a signal; double-click (or Shift+Enter) solos it'], ['Branch from here', 'Pause or finish, scrub, change one gain, then branch: the past is replayed exactly']]).map(([k, v]) => h('tr', {}, h('th', {}, h('kbd', {}, k)), h('td', {}, v))))),
+      h('p.small', {}, L('باللمس: اضغط مطوّلًا على ▲ ▼ لتطير بيدك، واسحب على الراسم لتحرّك المؤشر، ولكل كسب زرّا − / + وخانة عدد تكتب فيها.', 'Touch: hold ▲ ▼ to fly by hand, drag on the scope to move the cursor; every gain has − / + buttons and a number field.')),
+      h('form', { method: 'dialog' }, h('button.btn.primary', {}, L('أغلِق', 'Close'))));
     document.body.append(d); d.showModal(); d.addEventListener('close', () => d.remove());
   }
 }
@@ -144,4 +147,7 @@ function paintHero(cv, lit) {
   const beam = g.createLinearGradient(W, 0, W * 0.2, 0); beam.addColorStop(0, 'rgba(255,214,120,0.5)'); beam.addColorStop(1, 'rgba(255,214,120,0)'); g.fillStyle = beam; g.fillRect(W * 0.2, y - 6, W * 0.8, 12);
 }
 
-window.addEventListener('DOMContentLoaded', () => { window.app = new App(document.getElementById('app')); announce('حُمِّلت «ساعي الوادي»'); });
+window.addEventListener('DOMContentLoaded', () => {
+  document.documentElement.lang = LANG; document.documentElement.dir = L('rtl', 'ltr');
+  window.app = new App(document.getElementById('app')); announce(L('حُمِّلت «ساعي الوادي»', 'Canyon Courier loaded'));
+});

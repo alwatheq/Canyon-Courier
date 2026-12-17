@@ -24,8 +24,9 @@ Branch: `claude/gracious-turing-0z4aee` · Brief: `Canyon-Courier-Claude.md`
 | 7 | Release review (browser suite, verify script, README, instruction tests, fixes) | done (15dddd7, merged as PR #1) |
 | 8 | Arabic RTL game, LaTeX (KaTeX) math everywhere | done (b24443d) |
 | 9 | Foundations, fundamentals-first rewrite of ch 1–4, glossary + math primer | done (b24443d) |
-| 10 | Book-structured curriculum (Åström & Hägglund 1995): parts, 9 new chapters, regression tests | done (this commit) |
-| 11 | Arabic Lab/Expedition/exam, browser suite in Arabic, docs | done (this commit) |
+| 10 | Book-structured curriculum (Åström & Hägglund 1995): parts, 9 new chapters, regression tests | done (85b64b8) |
+| 11 | Arabic Lab/Expedition/exam, browser suite in Arabic, docs | done (85b64b8) |
+| 12 | Bilingual: Arabic and English, switchable | done (this commit) |
 
 ## Acceptance checks
 
@@ -220,6 +221,31 @@ the printed output). "Inspected" means I looked at the screenshot myself; no hum
 - Not done: the requested "ponytail" skill is not in this environment's plugin or skill catalog; work
   proceeded without it. 3D was not built (see README limitations).
 
+### M12 — Arabic and English (this commit)
+- Request: both languages, switchable. `src/i18n.js`: `LANG` from `?lang=` or localStorage `cc-lang`
+  (default Arabic) and `L(ar, en)`; every user-facing string is written in both languages side by side, so
+  text and logic stay single-sourced. The top-bar button stores the choice and reloads; `<html dir>`
+  flips RTL/LTR. Progress is shared between languages.
+- English written by seven subagents on disjoint files from one brief: reuse of the pre-Arabic English
+  (commit 19c59b9) where the Arabic still matched, fresh translation for the rewritten and new chapters.
+  Arabic wrapped by script, never retyped.
+- Guards: `tests/i18n.test.mjs` (no Arabic in any fixed curriculum string in English mode); a dump of
+  all fixed Arabic strings before/after shows only the two deliberate corrections below; the browser suite
+  now loads every route in English at desktop and phone, walks every mission beat on desktop for leftover
+  Arabic, and clicks the language button both ways.
+- Bugs found and fixed on the way: coach hints dropped TeX backslashes in untagged template literals
+  (`\mathrm` rendered as "mathrm"); Expedition planning crashed when a "Ledge pickup" route was offered
+  (contract check on a 1 s dummy log read `.y` of null; regression test added); the match-the-loop
+  dropdowns overflowed the card (grid column could not shrink); the top bar overflowed at 390 px with the
+  new button (now wraps).
+- Arabic corrected where reviewers found it wrong: series-form lesson said (integral coefficient)/K gives
+  T_i (it is K/(integral coefficient)); c4-payload said "proportional alone" while K_d = 2 (now "no integral
+  term"); three unclear sentences in the auto-tuning and selector missions reworded.
+- Results after the last code change: `npm test` 291 pass, 0 fail (Arabic); content and instruction
+  tests in English mode 172 pass, 0 fail; `npm run verify`: benchmark 13/13, tests pass; `npm run
+  test:ui` 21 passed, 0 failed (rerun after excluding the bilingual `<noscript>` text from the
+  leftover-Arabic probe, which had flagged it on every route).
+
 ## Remaining limitations
 - No human playtests (script in README). Nothing here measures learning.
 - Linear analyses (Bode, FOPDT/SIMC) ignore limits and the floor; screens say so.
@@ -228,6 +254,8 @@ the printed output). "Inspected" means I looked at the screenshot myself; no hum
   drone sprite overlaps ruler labels; the transport bar stays visible on report screens; phone keeper
   card is dense.
 - The requested "ponytaill"/"ponytail" skill does not exist in this environment; work proceeded without it.
-- No native Arabic reviewer has read the text. The PPI controller is theory only; split range is computed,
+- No native Arabic or English reviewer has read the text; the English is a translation checked by script
+  and by rendering, not by a human editor.
+- The PPI controller is theory only; split range is computed,
   not simulated as two actuators.
 

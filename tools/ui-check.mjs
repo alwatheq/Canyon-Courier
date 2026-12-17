@@ -77,6 +77,57 @@ for (const size of Object.keys(SIZES)) {
   await ctx.close();
 }
 
+// ---- 1b. English: every route and every mission beat, no Arabic left on screen ----------------------
+// Elements marked lang="ar" (the language button, the glossary's Arabic column) are meant to stay Arabic.
+const arabicLeft = (page) => page.evaluate(() => {
+  const c = document.body.cloneNode(true);
+  for (const el of c.querySelectorAll('[lang="ar"], script, style, noscript')) el.remove();
+  const m = (document.title + ' ' + c.textContent).match(/[^\s]*[\u0600-\u06FF][^\n]{0,40}/);
+  return document.documentElement.dir !== 'ltr' ? 'dir is not ltr' : m ? m[0] : '';
+});
+for (const size of Object.keys(SIZES)) {
+  const { ctx, page } = await newPage(size);
+  await page.goto(`${BASE}?lang=en#map`); await page.evaluate(() => localStorage.clear());
+  const bad = [], left = [];
+  for (const r of routes) {
+    page.errors = [];
+    await page.goto(`${BASE}?lang=en#${r}`); await wait(page, r === 'expedition' ? 2500 : 500);
+    const probs = await layoutProblems(page);
+    if (page.errors.length || probs.length) bad.push(`${r}: ${[...page.errors, ...probs].join('; ')}`);
+    let a = await arabicLeft(page);
+    if (a) left.push(`${r}: ${a}`);
+    if (size === 'desktop' && r.startsWith('m/')) {
+      // Jumping straight to a later beat can lack state from earlier beats; only the text is checked here.
+      const n = await page.evaluate(() => window.app.screen?.mission?.beats.length || 0);
+      for (let i = 1; i < n; i++) {
+        await page.evaluate((k) => { try { window.app.screen.show(k); } catch { /* out-of-order jump */ } }, i);
+        a = await arabicLeft(page);
+        if (a) left.push(`${r} beat ${i + 1}: ${a}`);
+      }
+    }
+    if (['map', 'm/c1-light', 'm/zn-freq', 'lab', 'exam', 'glossary', 'primer'].includes(r)) await page.screenshot({ path: `${OUT}en-${size}-${r.replace('/', '_')}.png` });
+  }
+  ok(`English ${size}: ${routes.length} routes load without errors, overflow, overlap or unnamed buttons`, bad.length === 0, bad.slice(0, 6).join(' | '));
+  ok(`English ${size}: no Arabic text on screen${size === 'desktop' ? ' (every mission beat)' : ''}`, left.length === 0, `${left.length} hits: ${left.slice(0, 6).join(' | ')}`);
+  await ctx.close();
+}
+
+await section('language button', async () => {
+  const { ctx, page } = await newPage('desktop');
+  await page.goto(`${BASE}#map`); await page.evaluate(() => localStorage.clear()); await page.reload();
+  const state = () => page.evaluate(() => [document.documentElement.lang, document.documentElement.dir, document.querySelector('.appbar .lang')?.textContent]);
+  const s0 = await state();
+  await Promise.all([page.waitForNavigation(), page.locator('.appbar .lang').click()]); await wait(page, 500);
+  const s1 = await state();
+  await page.goto(`${BASE}#map`); await wait(page, 500);   // no ?lang: the stored choice must hold
+  const s2 = await state();
+  await Promise.all([page.waitForNavigation(), page.locator('.appbar .lang').click()]); await wait(page, 500);
+  const s3 = await state();
+  const pass = s0.join() === 'ar,rtl,English' && s1.join() === 'en,ltr,العربية' && s2.join() === s1.join() && s3.join() === s0.join();
+  ok('language button switches Arabic ⇄ English and the choice persists', pass, [s0, s1, s2, s3].map((x) => x.join('/')).join(' → '));
+  await ctx.close();
+});
+
 // ---- 2. first lesson: keyboard (desktop) ---------------------------------------------------------
 async function flyFirstLesson(page, { touch = false } = {}) {
   const status = () => page.evaluate(() => window.app.screen?.fv?.session.status);

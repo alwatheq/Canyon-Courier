@@ -3,14 +3,16 @@
 // numbers. `load` is always an external effort that opposes the controlled variable
 // (a downward force on the drone, heat lost by the medicine case, a snag on the winch line).
 
+import { L } from '../i18n.js';
+
 const G = 9.81;
 
 export const PLANTS = {
   // Kestrel: m·y'' = F − m·g − b·y' − L,  τ·F' = u − F.  (The brief's reference model.)
   drone: {
     id: 'drone',
-    label: 'العوسق، طائرة الساعي',
-    y: { name: 'الارتفاع', unit: 'm' }, u: { name: 'الدفع', unit: 'N' }, load: { unit: 'N' },
+    label: L('العوسق، طائرة الساعي', 'Kestrel, the courier drone'),
+    y: { name: L('الارتفاع', 'height'), unit: 'm' }, u: { name: L('الدفع', 'thrust'), unit: 'N' }, load: { unit: 'N' },
     states: ['y', 'v', 'F'],
     defaults: { m: 1, payload: 0, g: G, b: 1.2, tau: 0.08, uMin: 0, uMax: 20, ground: null },
     mass: (p) => p.m + (p.payload || 0),
@@ -41,8 +43,8 @@ export const PLANTS = {
         A: [[0, 1, 0], [0, -p.b / m, 1 / m], [0, 0, -1 / tau]],
         B: [0, 0, 1 / tau], Bd: [0, -1 / m, 0], C: [1, 0, 0],
         assumptions: p.tau > 1e-4
-          ? 'نموذج إشارة صغيرة حول التحويم: دفع التحويم يلغي الجاذبية، وحدود الدفع والأرض مهمَلة.'
-          : 'نموذج إشارة صغيرة حول التحويم، وتأخر المحرك فيه 1 ms (نموذج المحرك بلا تأخر).',
+          ? L('نموذج إشارة صغيرة حول التحويم: دفع التحويم يلغي الجاذبية، وحدود الدفع والأرض مهمَلة.', 'Small-signal model about hover: the hover thrust cancels gravity; thrust limits and the ground are ignored.')
+          : L('نموذج إشارة صغيرة حول التحويم، وتأخر المحرك فيه 1 ms (نموذج المحرك بلا تأخر).', 'Small-signal model about hover, with the motor lag set to 1 ms (the motor model has no lag).'),
       };
     },
   },
@@ -51,8 +53,8 @@ export const PLANTS = {
   // to the night air. Two lags in series, so a first-order-plus-dead-time fit is an approximation.
   thermal: {
     id: 'thermal',
-    label: 'صندوق الدواء المسخَّن',
-    y: { name: 'حرارة الصندوق', unit: '°C' }, u: { name: 'قدرة المسخّن', unit: 'W' }, load: { unit: 'W' },
+    label: L('صندوق الدواء المسخَّن', 'Heated medicine case'),
+    y: { name: L('حرارة الصندوق', 'case temperature'), unit: '°C' }, u: { name: L('قدرة المسخّن', 'heater power'), unit: 'W' }, load: { unit: 'W' },
     states: ['T1', 'T2'],
     defaults: { C1: 20, C2: 60, R12: 0.4, R2a: 0.5, Ta: -6, uMin: 0, uMax: 60 },
     trim: () => 0, weight: () => 0, mass: () => 0,
@@ -64,13 +66,13 @@ export const PLANTS = {
     algebraic() {}, contact: () => false,
     measured: (x) => x[1], velocity: () => 0, delivered: () => NaN, accel: () => 0,
     // Auxiliary output for selector (override) control: the heater-block temperature T1.
-    aux: (x) => x[0], auxName: 'حرارة كتلة المسخّن',
+    aux: (x) => x[0], auxName: L('حرارة كتلة المسخّن', 'heater block temperature'),
     linear(p) {
       const a = 1 / (p.C1 * p.R12);
       return {
         A: [[-a, a], [1 / (p.C2 * p.R12), -(1 / p.R12 + 1 / p.R2a) / p.C2]],
         B: [1 / p.C1, 0], Bd: [0, -1 / p.C2], C: [0, 1],
-        assumptions: 'سريان حرارة خطي. المسخّن لا يبرّد (القدرة ≥ 0)، وهذا القيد مهمَل في النموذج الخطي.',
+        assumptions: L('سريان حرارة خطي. المسخّن لا يبرّد (القدرة ≥ 0)، وهذا القيد مهمَل في النموذج الخطي.', 'Linear heat flow. The heater cannot cool (power ≥ 0); this limit is ignored in the linear model.'),
       };
     },
   },
@@ -78,8 +80,8 @@ export const PLANTS = {
   // Exam winch: a crate on a cable wound on a drum. Torque command, motor lag, drum inertia.
   winch: {
     id: 'winch',
-    label: 'رافعة الجرف',
-    y: { name: 'ارتفاع الصندوق', unit: 'm' }, u: { name: 'عزم المحرك', unit: 'N·m' }, load: { unit: 'N' },
+    label: L('رافعة الجرف', 'Cliff winch'),
+    y: { name: L('ارتفاع الصندوق', 'crate height'), unit: 'm' }, u: { name: L('عزم المحرك', 'motor torque'), unit: 'N·m' }, load: { unit: 'N' },
     states: ['y', 'v', 'T'],
     defaults: { m: 4, J: 0.02, r: 0.1, c: 3, tauM: 0.05, g: G, uMin: 0, uMax: 8, mNominal: 4 },
     mass: (p) => p.m + p.J / (p.r * p.r),
@@ -98,7 +100,7 @@ export const PLANTS = {
       return {
         A: [[0, 1, 0], [0, -p.c / M, 1 / (p.r * M)], [0, 0, -1 / p.tauM]],
         B: [0, 0, 1 / p.tauM], Bd: [0, -1 / M, 0], C: [1, 0, 0],
-        assumptions: 'نموذج إشارة صغيرة حول الصندوق المعلّق: تمدد الحبل وارتخاؤه وحدود العزم مهمَلة.',
+        assumptions: L('نموذج إشارة صغيرة حول الصندوق المعلّق: تمدد الحبل وارتخاؤه وحدود العزم مهمَلة.', 'Small-signal model about the hanging crate: cable stretch, slack and torque limits are ignored.'),
       };
     },
   },
@@ -109,8 +111,8 @@ export const PLANTS = {
   // process input, as in the book: the process sees u − l.
   process: {
     id: 'process',
-    label: 'عملية صناعية',
-    y: { name: 'المخرج', unit: '' }, u: { name: 'إشارة التحكم', unit: '' }, load: { unit: '' },
+    label: L('عملية صناعية', 'Industrial process'),
+    y: { name: L('المخرج', 'output'), unit: '' }, u: { name: L('إشارة التحكم', 'control signal'), unit: '' }, load: { unit: '' },
     states: [],
     defaults: { K: 1, T: 1, n: 1, integ: 0, uMin: -1e6, uMax: 1e6 },
     trim: () => 0, weight: () => 0, mass: () => 0,
@@ -133,7 +135,7 @@ export const PLANTS = {
     measured: (x) => x[x.length - 1],
     // Auxiliary output for selector (override) control: the first lag, an intermediate variable
     // that responds to u before the measured output does.
-    aux: (x) => x[0], auxName: 'المتغير الوسيط',
+    aux: (x) => x[0], auxName: L('المتغير الوسيط', 'intermediate variable'),
     velocity(x, p) { return 0; },
     delivered: () => NaN, accel: () => 0,
     linear(p) {
@@ -144,7 +146,7 @@ export const PLANTS = {
       const B = new Array(N).fill(0); B[0] = p.K / T;
       const Bd = B.map((v) => -v);
       const Cm = new Array(N).fill(0); Cm[N - 1] = 1;
-      return { A, B, Bd, C: Cm, assumptions: 'نموذج خطي تام: هذه العملية خطية أصلًا، والزمن الميت يُعالَج على حدة.' };
+      return { A, B, Bd, C: Cm, assumptions: L('نموذج خطي تام: هذه العملية خطية أصلًا، والزمن الميت يُعالَج على حدة.', 'Exact linear model: this process is linear already, and the dead time is handled separately.') };
     },
   },
 };

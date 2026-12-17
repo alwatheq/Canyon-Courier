@@ -4,20 +4,21 @@
 
 import { h, fmt, clear } from './dom.js';
 import { PAL } from './world.js';
+import { L as tr } from '../i18n.js';   // aliased: L is the plot's left edge below
 
 export const SIGNALS = {
-  r: { panel: 'height', label: 'الهدف', color: PAL.target, dash: [8, 5], key: 'r' },
-  rEff: { panel: 'height', label: 'الهدف المُشكَّل', color: '#ffb84d', dash: [2, 3], key: 'rEff', optional: true },
-  y: { panel: 'height', label: 'الارتفاع الحقيقي', color: PAL.actual, dash: [], key: 'y', width: 2.2 },
-  ym: { panel: 'height', label: 'المَقيس', color: PAL.measured, dash: [1, 3], key: 'ym' },
-  ghost: { panel: 'height', label: 'الطيرة السابقة', color: PAL.ghost, dash: [7, 4, 2, 4], key: 'y', ghost: true },
+  r: { panel: 'height', label: tr('الهدف', 'target'), color: PAL.target, dash: [8, 5], key: 'r' },
+  rEff: { panel: 'height', label: tr('الهدف المُشكَّل', 'shaped target'), color: '#ffb84d', dash: [2, 3], key: 'rEff', optional: true },
+  y: { panel: 'height', label: tr('الارتفاع الحقيقي', 'true height'), color: PAL.actual, dash: [], key: 'y', width: 2.2 },
+  ym: { panel: 'height', label: tr('المَقيس', 'measured'), color: PAL.measured, dash: [1, 3], key: 'ym' },
+  ghost: { panel: 'height', label: tr('الطيرة السابقة', 'previous flight'), color: PAL.ghost, dash: [7, 4, 2, 4], key: 'y', ghost: true },
   P: { panel: 'terms', label: 'P', color: PAL.P, dash: [], key: 'P' },
   I: { panel: 'terms', label: 'I', color: PAL.I, dash: [10, 4], key: 'I' },
   D: { panel: 'terms', label: 'D', color: PAL.D, dash: [2, 3], key: 'D' },
-  ff: { panel: 'terms', label: 'التغذية الأمامية', color: PAL.ff, dash: [6, 2, 1, 2], key: 'ff', optional: true },
-  uRaw: { panel: 'thrust', label: 'المطلوب', color: PAL.target, dash: [6, 4], key: 'uRaw' },
-  u: { panel: 'thrust', label: 'بعد الحد', color: PAL.ink, dash: [], key: 'u' },
-  F: { panel: 'thrust', label: 'الواصل', color: '#e6b36a', dash: [1, 2], key: 'F', width: 2.2 },
+  ff: { panel: 'terms', label: tr('التغذية الأمامية', 'feedforward'), color: PAL.ff, dash: [6, 2, 1, 2], key: 'ff', optional: true },
+  uRaw: { panel: 'thrust', label: tr('المطلوب', 'requested'), color: PAL.target, dash: [6, 4], key: 'uRaw' },
+  u: { panel: 'thrust', label: tr('بعد الحد', 'after the limit'), color: PAL.ink, dash: [], key: 'u' },
+  F: { panel: 'thrust', label: tr('الواصل', 'delivered'), color: '#e6b36a', dash: [1, 2], key: 'F', width: 2.2 },
 };
 
 export class Scope {
@@ -25,8 +26,8 @@ export class Scope {
     this.root = root; this.onScrub = onScrub; this.onSelect = onSelect;
     this.hidden = new Set(['rEff', 'ff']); this.solo = null;
     this.mode = 'scrub'; this.selection = null;
-    this.legend = h('div.scope-legend', { role: 'group', 'aria-label': 'الإشارات: نقرة للإظهار أو الإخفاء، ونقرتان لعرض إشارة وحدها' });
-    this.cv = h('canvas.scope-canvas', { tabindex: 0, 'aria-label': 'راسم الطيرة. سهما اليمين واليسار يحرّكان المؤشر.' });
+    this.legend = h('div.scope-legend', { role: 'group', 'aria-label': tr('الإشارات: نقرة للإظهار أو الإخفاء، ونقرتان لعرض إشارة وحدها', 'Signals: click to show or hide, double-click to show one signal alone') });
+    this.cv = h('canvas.scope-canvas', { tabindex: 0, 'aria-label': tr('راسم الطيرة. سهما اليمين واليسار يحرّكان المؤشر.', 'Flight scope. The left and right arrows move the cursor.') });
     this.readout = h('div.scope-readout', { 'aria-live': 'off' });
     root.append(this.legend, h('div.scope-plotwrap', {}, this.cv), this.readout);
     this.g = this.cv.getContext('2d');
@@ -72,8 +73,8 @@ export class Scope {
       if (id === 'ym' && data.hideMeasured) continue;
       if (id === 'F' && data.plant === 'thermal') continue;
       const on = this.isOn(id);
-      const b = h('button.chip', { type: 'button', 'aria-pressed': String(on), title: 'نقرة: إظهار/إخفاء · نقرتان: هذه وحدها', 'data-signal': id },
-        h('span.swatch', { style: { borderTopColor: s.color, borderTopStyle: s.dash.length ? (s.dash[0] <= 2 ? 'dotted' : 'dashed') : 'solid' } }), data.plant === 'thermal' && id === 'y' ? 'الحرارة الحقيقية' : data.plant === 'process' && id === 'y' ? 'المخرج الحقيقي' : s.label);
+      const b = h('button.chip', { type: 'button', 'aria-pressed': String(on), title: tr('نقرة: إظهار/إخفاء · نقرتان: هذه وحدها', 'Click: show/hide · Double-click: this one alone'), 'data-signal': id },
+        h('span.swatch', { style: { borderTopColor: s.color, borderTopStyle: s.dash.length ? (s.dash[0] <= 2 ? 'dotted' : 'dashed') : 'solid' } }), data.plant === 'thermal' && id === 'y' ? tr('الحرارة الحقيقية', 'true temperature') : data.plant === 'process' && id === 'y' ? tr('المخرج الحقيقي', 'true output') : s.label);
       b.addEventListener('click', (e) => { if (e.detail > 1) return; if (this.hidden.has(id)) this.hidden.delete(id); else this.hidden.add(id); this.solo = null; this.draw(true); });
       b.addEventListener('dblclick', () => { this.solo = this.solo === id ? null : id; this.draw(true); });
       b.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); this.solo = this.solo === id ? null : id; this.draw(true); } });
@@ -117,7 +118,7 @@ export class Scope {
     g.fillStyle = 'rgba(246,234,216,0.75)'; g.textAlign = 'center'; g.textBaseline = 'top';
     const stepT = dur > 120 ? 30 : dur > 40 ? 10 : dur > 12 ? 2 : 1;
     for (let t = 0; t <= dur + 1e-9; t += stepT) if (X(t) < R - 100) g.fillText(`${fmt(t, 0)}`, X(t), bottom + 4);
-    g.textAlign = 'right'; g.fillText(`الزمن t (s) ← ${fmt(dur, 0)}`, R, bottom + 4);
+    g.textAlign = 'right'; g.fillText(tr(`الزمن t (s) ← ${fmt(dur, 0)}`, `time t (s) → ${fmt(dur, 0)}`), R, bottom + 4);
     // selection
     if (this.selection) { g.fillStyle = 'rgba(255,210,122,0.16)'; g.fillRect(X(this.selection[0]), top, X(this.selection[1]) - X(this.selection[0]), bottom - top); g.strokeStyle = PAL.target; g.strokeRect(X(this.selection[0]), top, X(this.selection[1]) - X(this.selection[0]), bottom - top); }
     for (const sg of data.answerSegments || []) { g.strokeStyle = PAL.ok; g.setLineDash([4, 3]); g.lineWidth = 1.5; g.strokeRect(X(sg[0]), top + 1, X(sg[1]) - X(sg[0]), bottom - top - 2); g.setLineDash([]); }
@@ -133,10 +134,10 @@ export class Scope {
       g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(s.t), top); g.lineTo(X(s.t), bottom); g.stroke();
       // Only quote signals whose panel is on screen (hidden instruments stay hidden).
       const pn = new Set(data.panels || ['height', 'terms', 'thrust']);
-      const parts = [`t = ${fmt(s.t, 2)} s`, `الهدف ${fmt(s.r, 2)}`, `الحقيقي ${fmt(s.y, 3)}`];
-      if (!data.hideMeasured) parts.push(`المَقيس ${fmt(s.ym, 3)}`);
+      const parts = [`t = ${fmt(s.t, 2)} s`, tr(`الهدف ${fmt(s.r, 2)}`, `target ${fmt(s.r, 2)}`), tr(`الحقيقي ${fmt(s.y, 3)}`, `true ${fmt(s.y, 3)}`)];
+      if (!data.hideMeasured) parts.push(tr(`المَقيس ${fmt(s.ym, 3)}`, `measured ${fmt(s.ym, 3)}`));
       if (pn.has('terms')) parts.push(`P ${fmt(s.P, 2)}`, `I ${fmt(s.I, 2)}`, `D ${fmt(s.D, 2)}`);
-      if (pn.has('thrust')) parts.push(`المطلوب ${fmt(s.uRaw, 2)}`, `بعد الحد ${fmt(s.u, 2)}${Number.isFinite(s.F) ? ` · الواصل ${fmt(s.F, 2)}` : ''} ${data.units?.u ?? ''}`);
+      if (pn.has('thrust')) parts.push(tr(`المطلوب ${fmt(s.uRaw, 2)}`, `requested ${fmt(s.uRaw, 2)}`), tr(`بعد الحد ${fmt(s.u, 2)}${Number.isFinite(s.F) ? ` · الواصل ${fmt(s.F, 2)}` : ''} ${data.units?.u ?? ''}`, `after the limit ${fmt(s.u, 2)}${Number.isFinite(s.F) ? ` · delivered ${fmt(s.F, 2)}` : ''} ${data.units?.u ?? ''}`));
       this.readout.textContent = parts.join(' · ');
     }
   }
@@ -164,7 +165,7 @@ export class Scope {
     if (pn === 'terms') { g.strokeStyle = 'rgba(246,234,216,0.45)'; g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(R, Y(0)); g.stroke(); }
     // panel title inside the panel, with units
     const u = data.units || { y: 'm', u: 'N' };
-    const title = pn === 'height' ? `${data.plant === 'thermal' ? 'الحرارة' : data.plant === 'process' ? 'المخرج' : 'الارتفاع'}${u.y ? ` (${u.y})` : ''}` : pn === 'terms' ? `إسهامات P · I · D${u.u ? ` (${u.u})` : ''}` : `${data.plant === 'thermal' ? 'المسخّن' : data.plant === 'winch' ? 'العزم' : data.plant === 'process' ? 'إشارة التحكم' : 'الدفع'}: المطلوب · بعد الحد · الواصل${u.u ? ` (${u.u})` : ''}`;
+    const title = pn === 'height' ? `${data.plant === 'thermal' ? tr('الحرارة', 'temperature') : data.plant === 'process' ? tr('المخرج', 'output') : tr('الارتفاع', 'height')}${u.y ? ` (${u.y})` : ''}` : pn === 'terms' ? tr(`إسهامات P · I · D${u.u ? ` (${u.u})` : ''}`, `P · I · D contributions${u.u ? ` (${u.u})` : ''}`) : tr(`${data.plant === 'thermal' ? 'المسخّن' : data.plant === 'winch' ? 'العزم' : data.plant === 'process' ? 'إشارة التحكم' : 'الدفع'}: المطلوب · بعد الحد · الواصل${u.u ? ` (${u.u})` : ''}`, `${data.plant === 'thermal' ? 'heater' : data.plant === 'winch' ? 'torque' : data.plant === 'process' ? 'control signal' : 'thrust'}: requested · after the limit · delivered${u.u ? ` (${u.u})` : ''}`);
     g.textAlign = 'left'; g.textBaseline = 'top'; g.fillStyle = 'rgba(246,234,216,0.55)'; g.fillText(title, L + 4, yTop + 2);
     // decorations
     if (pn === 'height') {

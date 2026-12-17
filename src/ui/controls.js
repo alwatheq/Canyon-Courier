@@ -3,6 +3,7 @@
 
 import { h, fmt, sgn, clear } from './dom.js';
 import { PARAMS, CHOICES, getPath, setPath, quantize } from '../game/params.js';
+import { L } from '../i18n.js';
 
 export class ParamPanel {
   constructor(root, { onChange = () => {} } = {}) {
@@ -21,9 +22,9 @@ export class ParamPanel {
     for (const p of spec.params || []) this.addParam(typeof p === 'string' ? { id: p } : p);
     if ((spec.params || []).length || (spec.choices || []).length) {
       const tools = h('div.param-tools', {},
-        h('button.btn.small', { type: 'button', onclick: () => this.undo(), title: 'تراجَع عن آخر تغيير' }, '↷ تراجُع'),
-        h('button.btn.small', { type: 'button', onclick: () => this.reset(), title: 'ارجع إلى قيم البداية في هذه المهمة' }, 'القيم الأولى'),
-        this.prevBtn = h('button.btn.small', { type: 'button', onclick: () => this.usePrevious(), title: 'الضبط الذي طرتَ به قبل الأخير', disabled: !this.prev }, 'الضبط السابق'));
+        h('button.btn.small', { type: 'button', onclick: () => this.undo(), title: L('تراجَع عن آخر تغيير', 'Undo the last change') }, L('↷ تراجُع', '↶ Undo')),
+        h('button.btn.small', { type: 'button', onclick: () => this.reset(), title: L('ارجع إلى قيم البداية في هذه المهمة', 'Back to this mission’s starting values') }, L('القيم الأولى', 'Reset')),
+        this.prevBtn = h('button.btn.small', { type: 'button', onclick: () => this.usePrevious(), title: L('الضبط الذي طرتَ به قبل الأخير', 'The tune you flew before the last one'), disabled: !this.prev }, L('الضبط السابق', 'Previous tune')));
       this.root.append(tools);
     }
   }
@@ -34,12 +35,12 @@ export class ParamPanel {
     const id = `param-${o.id}`;
     // step 'any' so fine (Shift) values show on the slider too; dragging still snaps to P.step.
     const input = h('input.range', { type: 'range', min: P.min, max: P.max, step: 'any', value: v0, id, 'aria-label': `${P.name} ${P.sym}`, disabled: !!P.locked });
-    const num = h('input.num', { type: 'number', min: P.min, max: P.max, step: P.strict ? P.step : (P.fine ?? P.step), value: v0, 'aria-label': `قيمة ${P.name} بوحدة ${P.unit || 'بلا وحدة'}`, disabled: !!P.locked });
-    const bar = P.term ? h(`div.termbar.term-${P.term.toLowerCase()}`, { title: `إسهام ${P.term} الآن` }, h('span.fill'), h('span.zero'), h('span.val', {}, '0.0 N')) : null;
-    const minus = h('button.btn.step', { type: 'button', 'aria-label': `أنقِص ${P.name}`, disabled: !!P.locked }, '−');
-    const plus = h('button.btn.step', { type: 'button', 'aria-label': `زِد ${P.name}`, disabled: !!P.locked }, '+');
+    const num = h('input.num', { type: 'number', min: P.min, max: P.max, step: P.strict ? P.step : (P.fine ?? P.step), value: v0, 'aria-label': L(`قيمة ${P.name} بوحدة ${P.unit || 'بلا وحدة'}`, `${P.name} value in ${P.unit || 'no unit'}`), disabled: !!P.locked });
+    const bar = P.term ? h(`div.termbar.term-${P.term.toLowerCase()}`, { title: L(`إسهام ${P.term} الآن`, `${P.term} contribution now`) }, h('span.fill'), h('span.zero'), h('span.val', {}, '0.0 N')) : null;
+    const minus = h('button.btn.step', { type: 'button', 'aria-label': L(`أنقِص ${P.name}`, `Decrease ${P.name}`), disabled: !!P.locked }, '−');
+    const plus = h('button.btn.step', { type: 'button', 'aria-label': L(`زِد ${P.name}`, `Increase ${P.name}`), disabled: !!P.locked }, '+');
     const wrap = h(`div.param${P.term ? `.term-${P.term.toLowerCase()}` : ''}${P.locked ? '.locked' : ''}`, { 'data-param': o.id },
-      h('label.param-label', { for: id }, h('span.pname', {}, P.label ?? P.name), ' ', h('span.psym', {}, '$' + (P.tex ?? P.sym) + '$'), P.locked ? h('span.lock', { title: 'ثابت في هذا التحدي' }, ' 🔒') : null),
+      h('label.param-label', { for: id }, h('span.pname', {}, P.label ?? P.name), ' ', h('span.psym', {}, '$' + (P.tex ?? P.sym) + '$'), P.locked ? h('span.lock', { title: L('ثابت في هذا التحدي', 'Fixed for this challenge') }, ' 🔒') : null),
       h('div.param-row', {}, minus, input, plus, h('span.numwrap', {}, num, h('span.unit', {}, P.unit))),
       bar);
     const set = (v, record = true) => {
@@ -101,16 +102,16 @@ export class ParamPanel {
     const last = this.history.pop(); if (!last) return;
     const old = getPath(this.cfg, last.path);
     setPath(this.cfg, last.path, last.v); this.sync(this.cfg);
-    this.onChange({ path: last.path, value: last.v, old, undo: true, label: 'تراجُع' });
+    this.onChange({ path: last.path, value: last.v, old, undo: true, label: L('تراجُع', 'undo') });
   }
   reset() {
     const before = JSON.stringify(this.cfg);
     this.cfg = JSON.parse(JSON.stringify(this.initial)); this.sync(this.cfg);
-    if (before !== JSON.stringify(this.cfg)) this.onChange({ reset: true, label: 'القيم الأولى' });
+    if (before !== JSON.stringify(this.cfg)) this.onChange({ reset: true, label: L('القيم الأولى', 'reset') });
   }
   // Remember the tune each time a flight launches; “Previous tune” restores the one before.
   remember() { const now = JSON.stringify(this.cfg); if (this.lastFlown && this.lastFlown !== now) this.prev = this.lastFlown; this.lastFlown = now; if (this.prevBtn) this.prevBtn.disabled = !this.prev; }
-  usePrevious() { if (!this.prev) return; const cur = JSON.stringify(this.cfg); this.cfg = JSON.parse(this.prev); this.prev = cur; this.sync(this.cfg); this.onChange({ reset: true, label: 'الضبط السابق' }); }
+  usePrevious() { if (!this.prev) return; const cur = JSON.stringify(this.cfg); this.cfg = JSON.parse(this.prev); this.prev = cur; this.sync(this.cfg); this.onChange({ reset: true, label: L('الضبط السابق', 'previous tune') }); }
 
   // Live signed P/I/D bars, zero-centred, scaled to the thrust range.
   live(sample, scale = 10, unit = 'N') {

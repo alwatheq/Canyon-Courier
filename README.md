@@ -1,6 +1,6 @@
 # Canyon Courier
 
-A browser game, **in Arabic (right-to-left)**, that teaches PID control from first principles to
+A browser game, **in Arabic and English** (switchable), that teaches PID control from first principles to
 professional practice. The learner is assumed to know only derivatives and integrals; everything else
 (differential equations, exponentials, complex numbers, Laplace, frequency response, sampling) is built
 on the way, with a searchable glossary and a math primer one click away. Every equation is typeset
@@ -23,6 +23,17 @@ npm start
 Open http://localhost:8080/ . (Any static server works; the game uses ES modules, so it must be served
 over HTTP rather than opened as a file.) The original game this replaced is kept, unmodified, at
 http://localhost:8080/legacy/ .
+
+### Language
+
+The game is in **Arabic (default) and English**. Switch with the **English / العربية** button at the right
+end of the top bar; the choice is saved in the browser and the page reloads in the other language (and the
+layout flips between right-to-left and left-to-right). A link can also force a language:
+http://localhost:8080/?lang=en or `?lang=ar`. Progress is shared between the two languages.
+
+For contributors: every user-facing string is written as `L('عربي', 'English')` (`src/i18n.js`);
+`tests/i18n.test.mjs` fails if any fixed curriculum string is still Arabic in English mode, and
+`npm run test:ui` checks every route and mission beat in English for leftover Arabic.
 
 ## Verify
 
@@ -159,7 +170,8 @@ consistent; they say nothing about whether people learn. To find out:
 
 - Learning has not been measured with people (see above). No Arabic-speaking player has read the text;
   the language was checked against the project's Arabic style rules and by rendering, not by a native
-  reviewer.
+  reviewer. The English is a translation of the Arabic (reusing the earlier English where it matched),
+  checked by script and in the browser, not by a human editor.
 - The game is 2D. 3D was considered and rejected: it adds no information about control (the quantities
   being taught are one-dimensional signals over time) and would cost readability of the scope and canvas.
 - The book's PPI controller is taught in theory only; flights use the λ-PI form. Derivative is ideal

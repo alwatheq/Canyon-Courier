@@ -7,10 +7,11 @@ import { numericOk, parseNumber, segmentOk } from '../game/grading.js';
 import * as M from '../sim/metrics.js';
 import { audio } from './audio.js';
 import { getPath } from '../game/params.js';
+import { L } from '../i18n.js';
 
 const resolve = (v, ctx, ...rest) => (typeof v === 'function' ? v(ctx, ...rest) : v);
 
-export function continueBtn(api, label = 'تابِع ←') {
+export function continueBtn(api, label = L('تابِع ←', 'Continue →')) {
   const b = h('button.btn.primary.continue', { type: 'button', onclick: () => api.next() }, label);
   setTimeout(() => b.focus({ preventScroll: true }), 50);
   return b;
@@ -22,15 +23,15 @@ export function hintBox(finding, api) {
   const box = h('div.hints');
   let stage = 0;
   const list = h('ol.hint-list');
-  const more = h('button.btn.small', { type: 'button' }, 'تلميح');
+  const more = h('button.btn.small', { type: 'button' }, L('تلميح', 'Hint'));
   const steps = [...(finding.hints || [])];
   const sol = finding.solution;
   more.addEventListener('click', () => {
-    if (stage < steps.length) { list.append(h('li', {}, steps[stage])); stage++; more.textContent = stage < steps.length ? 'تلميح آخر' : sol ? 'أرِني الحل' : 'لا تلميحات بعد هذا'; if (!sol && stage >= steps.length) more.disabled = true; }
-    else if (sol) { list.append(h('li.solution', {}, h('strong', {}, 'الحل: '), sol)); more.disabled = true; api?.flag?.('usedSolution'); }
+    if (stage < steps.length) { list.append(h('li', {}, steps[stage])); stage++; more.textContent = stage < steps.length ? L('تلميح آخر', 'Another hint') : sol ? L('أرِني الحل', 'Show me the answer') : L('لا تلميحات بعد هذا', 'No more hints'); if (!sol && stage >= steps.length) more.disabled = true; }
+    else if (sol) { list.append(h('li.solution', {}, h('strong', {}, L('الحل: ', 'Answer: ')), sol)); more.disabled = true; api?.flag?.('usedSolution'); }
   });
-  if (finding.t != null && api?.fv) box.append(h('button.btn.small.link', { type: 'button', onclick: () => { const fv = api.fv; if (fv.session.canScrub) fv.session.scrub(Math.round(finding.t / fv.session.sim.h)); } }, `أرِني اللحظة ${fmt(finding.t, 2)} s`));
-  if (finding.experiment) box.append(h('p.experiment', {}, h('strong', {}, 'التجربة التي تفرّق بينها: '), finding.experiment));
+  if (finding.t != null && api?.fv) box.append(h('button.btn.small.link', { type: 'button', onclick: () => { const fv = api.fv; if (fv.session.canScrub) fv.session.scrub(Math.round(finding.t / fv.session.sim.h)); } }, L(`أرِني اللحظة ${fmt(finding.t, 2)} s`, `Show me the moment ${fmt(finding.t, 2)} s`)));
+  if (finding.experiment) box.append(h('p.experiment', {}, h('strong', {}, L('التجربة التي تفرّق بينها: ', 'The test that separates them: ')), finding.experiment));
   box.append(list);
   if (steps.length || sol) box.append(more);
   return box;
@@ -61,17 +62,17 @@ export function compareTable(A, B, o = {}) {
   const diff = cfgDiff(A.cfg, B.cfg);
   const fair = !diff.some((d) => d.path.startsWith('seed') || d.path === 'params.payload' && !o.allowPlant);
   return h('div.compare', {},
-    h('p.small', {}, diff.length ? `ما تغيّر: ${diff.map((d) => `${d.path.split('.').pop()} ${fmt(d.a, 2)} ← ${fmt(d.b, 2)}`).join('، ')}` : 'لم يتغيّر شيء من الإعدادات (الضبط نفسه).', fair ? '' : ' · الظروف مختلفة، فالمقارنة غير عادلة'),
-    h('table.metrics', {}, h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', {}, o.labelA ?? 'السابقة'), h('th', {}, o.labelB ?? 'الأخيرة'), h('th', {}, 'Δ'))),
+    h('p.small', {}, diff.length ? L(`ما تغيّر: ${diff.map((d) => `${d.path.split('.').pop()} ${fmt(d.a, 2)} ← ${fmt(d.b, 2)}`).join('، ')}`, `Changed: ${diff.map((d) => `${d.path.split('.').pop()} ${fmt(d.a, 2)} → ${fmt(d.b, 2)}`).join(', ')}`) : L('لم يتغيّر شيء من الإعدادات (الضبط نفسه).', 'No setting changed (same tune).'), fair ? '' : L(' · الظروف مختلفة، فالمقارنة غير عادلة', ' · different conditions, so the comparison is not fair')),
+    h('table.metrics', {}, h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', {}, o.labelA ?? L('السابقة', 'previous')), h('th', {}, o.labelB ?? L('الأخيرة', 'latest')), h('th', {}, 'Δ'))),
       h('tbody', {},
-        metricRow('القمة', sa.peak, sb.peak, '', 3),
-        metricRow('التجاوز', sa.overshoot, sb.overshoot, '%', 1),
-        metricRow('زمن الصعود 10–90 %', sa.rise, sb.rise, 's', 2),
-        metricRow(`زمن الاستقرار ±${fmt(band, 2)}`, sa.settled ? sa.settle : 'لم يستقر', sb.settled ? sb.settle : 'لم يستقر', 's', 2),
-        metricRow('الخطأ في النافذة الأخيرة', sa.finalError, sb.finalError, '', 3, 'closer0'),
+        metricRow(L('القمة', 'peak'), sa.peak, sb.peak, '', 3),
+        metricRow(L('التجاوز', 'overshoot'), sa.overshoot, sb.overshoot, '%', 1),
+        metricRow(L('زمن الصعود 10–90 %', '10–90 % rise time'), sa.rise, sb.rise, 's', 2),
+        metricRow(L(`زمن الاستقرار ±${fmt(band, 2)}`, `settling time ±${fmt(band, 2)}`), sa.settled ? sa.settle : L('لم يستقر', 'never settled'), sb.settled ? sb.settle : L('لم يستقر', 'never settled'), 's', 2),
+        metricRow(L('الخطأ في النافذة الأخيرة', 'final-window error'), sa.finalError, sb.finalError, '', 3, 'closer0'),
         metricRow('IAE = ∫|e| dt', sa.iae, sb.iae, '', 3),
-        metricRow('زمن التشبع', sa.sat, sb.sat, 's', 2),
-        metricRow('أقصى تسارع', sa.peakAccel, sb.peakAccel, 'm/s²', 2))));
+        metricRow(L('زمن التشبع', 'saturation time'), sa.sat, sb.sat, 's', 2),
+        metricRow(L('أقصى تسارع', 'peak acceleration'), sa.peakAccel, sb.peakAccel, 'm/s²', 2))));
 }
 
 // ---- fly ----------------------------------------------------------------------------------------
@@ -104,8 +105,8 @@ export function fly(spec) {
           passes.push({ run, tune: tuneOf(run.cfg, spec.distinct?.keys) });
           const distinct = spec.distinct ? uniqueTunes(passes, spec.distinct.keys) : passes;
           const need = spec.distinct?.n ?? 1;
-          feedback.append(h('p.ok', {}, '✓ ', res.msg ?? 'وصلت الشحنة.'));
-          if (spec.distinct) feedback.append(h('p.small', {}, `ضبطات ناجحة مختلفة: ${distinct.map((p) => spec.distinct.keys.map((k) => `${k} ${fmt(p.tune[k], 2)}`).join(' ')).join(' · ')} (${distinct.length}/${need})`));
+          feedback.append(h('p.ok', {}, '✓ ', res.msg ?? L('وصلت الشحنة.', 'Delivered.')));
+          if (spec.distinct) feedback.append(h('p.small', {}, L(`ضبطات ناجحة مختلفة: ${distinct.map((p) => spec.distinct.keys.map((k) => `${k} ${fmt(p.tune[k], 2)}`).join(' ')).join(' · ')} (${distinct.length}/${need})`, `Distinct passing tunes: ${distinct.map((p) => spec.distinct.keys.map((k) => `${k} ${fmt(p.tune[k], 2)}`).join(' ')).join(' · ')} (${distinct.length}/${need})`)));
           if (distinct.length >= need && !passedOnce) {
             passedOnce = true;
             if (spec.record) api.record(spec.record, true);
@@ -113,8 +114,8 @@ export function fly(spec) {
             spec.onPass?.(ctx, run, distinct);
             feedback.append(spec.afterPass ? spec.afterPass(ctx, run, api) : '', continueBtn(api));
           } else if (passedOnce) feedback.append(continueBtn(api));
-          else if (spec.distinct) feedback.append(h('p', {}, spec.distinct.prompt ?? 'ابحث الآن عن ضبط آخر ينجح أيضًا.'));
-          announce(res.msg ?? 'وصلت الشحنة');
+          else if (spec.distinct) feedback.append(h('p', {}, spec.distinct.prompt ?? L('ابحث الآن عن ضبط آخر ينجح أيضًا.', 'Now find another tune that also passes.')));
+          announce(res.msg ?? L('وصلت الشحنة', 'Delivered'));
         } else if (res.pending) {
           // Part of a multi-flight task (e.g. bracketing a boundary): progress, not failure.
           feedback.append(h('p', {}, res.msg));
@@ -122,14 +123,14 @@ export function fly(spec) {
         } else {
           audio.cue('fail'); fv.mood = 'wince';
           if (spec.record === 'transfer' && attempts === 1) api.record('transfer', false);
-          feedback.append(h('p.bad', {}, '✗ ', res.msg ?? 'ليس بعد.'));
+          feedback.append(h('p.bad', {}, '✗ ', res.msg ?? L('ليس بعد.', 'Not yet.')));
           const co = coach(run, { ...(resolve(spec.coach, ctx, run, res) || {}), holdOk: res.holdOk });
           const f = co.top;
-          if (f) { feedback.append(h('p.keeper-q', {}, f.text)); feedback.append(hintBox(f, api)); fv.o.extraMarks = () => [...(res.marks || []), { t: f.t, label: 'هنا يشير صاحب القنديل', kind: 'coach' }]; }
+          if (f) { feedback.append(h('p.keeper-q', {}, f.text)); feedback.append(hintBox(f, api)); fv.o.extraMarks = () => [...(res.marks || []), { t: f.t, label: L('هنا يشير صاحب القنديل', 'the lantern keeper points here'), kind: 'coach' }]; }
           if (passedOnce) feedback.append(continueBtn(api));
-          announce(res.msg ?? 'ليس بعد');
+          announce(res.msg ?? L('ليس بعد', 'Not yet'));
         }
-        if (spec.compare && ctx.runs.length >= 2) feedback.append(h('details.cmp', { open: true }, h('summary', {}, 'قارِن بطيرتك السابقة'), compareTable(ctx.runs.at(-2), run, resolve(spec.compare, ctx) || {})));
+        if (spec.compare && ctx.runs.length >= 2) feedback.append(h('details.cmp', { open: true }, h('summary', {}, L('قارِن بطيرتك السابقة', 'Compare with your previous flight')), compareTable(ctx.runs.at(-2), run, resolve(spec.compare, ctx) || {})));
         spec.onRun?.(ctx, run, res, api, feedback);
       });
       api.cleanup(off);
@@ -150,13 +151,13 @@ export function predict(spec) {
     enter(api) {
       const { ctx, fv } = api;
       api.keeper(resolve(spec.say, ctx), 'point');
-      api.objective(resolve(spec.objective, ctx) ?? 'تنبّأ ثم شاهِد.');
+      api.objective(resolve(spec.objective, ctx) ?? L('تنبّأ ثم شاهِد.', 'Predict, then watch.'));
       const setup = resolve(spec.setup, ctx);
       fv.setup({ ...setup, freeze: spec.freeze, ghost: false });
       const ui = h('div.beat-predict');
       const qbox = h('div.question', { hidden: !spec.askBefore });
       const fb = h('div.feedback', { role: 'status' });
-      ui.append(h('p.small', {}, spec.askBefore ? 'اختر تنبؤك ثم أقلِع.' : 'أقلِع، وستتوقف الطيرة عند اللحظة المسؤول عنها.'), qbox, fb);
+      ui.append(h('p.small', {}, spec.askBefore ? L('اختر تنبؤك ثم أقلِع.', 'Make your prediction, then launch.') : L('أقلِع، وستتوقف الطيرة عند اللحظة المسؤول عنها.', 'Launch. The flight will pause at the moment in question.')), qbox, fb);
       api.ui(ui);
       let picked = null, frozenSample = null, first = true;
       const options = resolve(spec.options, ctx);
@@ -165,7 +166,7 @@ export function predict(spec) {
         qbox.append(h('p.q', {}, resolve(spec.question, ctx, frozenSample)));
         const btns = options.map((o) => h('button.btn.option', { type: 'button', onclick: () => {
           picked = o.id; btns.forEach((b) => { b.disabled = true; b.classList.toggle('picked', b === btns[options.indexOf(o)]); });
-          fb.append(h('p.small', {}, 'ثُبِّت تنبؤك، وتُستأنف الطيرة…'));
+          fb.append(h('p.small', {}, L('ثُبِّت تنبؤك، وتُستأنف الطيرة…', 'Prediction locked in. Resuming the flight…')));
           setTimeout(() => { if (spec.askBefore && fv.session.status === 'ready') fv.launch(); else fv.session.launch(); }, spec.askBefore ? 100 : 350);
         } }, o.text));
         qbox.append(h('div.options', {}, btns));
@@ -175,16 +176,16 @@ export function predict(spec) {
       if (spec.askBefore) ask();
       const offF = fv.on('freeze', (k) => { frozenSample = fv.session.log[k]; fv.mood = 'point'; if (!spec.askBefore) ask(); if (spec.onFreeze) spec.onFreeze(ctx, frozenSample, api); });
       const offD = fv.on('done', (run) => {
-        if (!picked) { fb.append(h('p.small', {}, 'تنبّأ أولًا، ثم أعِد الطيرة (R).')); return; }
+        if (!picked) { fb.append(h('p.small', {}, L('تنبّأ أولًا، ثم أعِد الطيرة (R).', 'Make a prediction first, then fly again (R).'))); return; }
         ctx.runs.push(run); ctx.lastRun = run;
         const truth = spec.outcome(run, ctx, frozenSample);
         const ok = picked === truth;
         const counted = api.record(spec.record ?? 'prediction', ok, { firstTry: first });
         first = false;
         clear(fb);
-        fb.append(h(ok ? 'p.ok' : 'p.bad', {}, ok ? '✓ وافق تنبؤك الطيرة.' : `✗ جرت الطيرة على غير ما تنبأتَ: ${options.find((o) => o.id === truth)?.text ?? truth}.`));
+        fb.append(h(ok ? 'p.ok' : 'p.bad', {}, ok ? L('✓ وافق تنبؤك الطيرة.', '✓ Your prediction matched the flight.') : L(`✗ جرت الطيرة على غير ما تنبأتَ: ${options.find((o) => o.id === truth)?.text ?? truth}.`, `✗ The flight did something other than you predicted: ${options.find((o) => o.id === truth)?.text ?? truth}.`)));
         fb.append(h('p', {}, resolve(spec.reveal, ctx, run, picked, truth, frozenSample)));
-        if (!counted && ok) fb.append(h('p.small', {}, 'التنبؤ بعد المراجعة يُسجَّل ولا يُحسب في الإتقان.'));
+        if (!counted && ok) fb.append(h('p.small', {}, L('التنبؤ بعد المراجعة يُسجَّل ولا يُحسب في الإتقان.', 'A prediction made after a review is recorded but does not count toward mastery.')));
         ctx.picks[spec.id ?? 'predict'] = { picked, truth, ok };
         if (spec.point) {
           const pt = spec.point;
@@ -202,7 +203,7 @@ export function predict(spec) {
             pfb.append(h(good ? 'p.ok' : 'p.bad', {}, good ? '✓ ' : '✗ ', resolve(pt.explain, ctx, s, id, ans)));
             if (good) { fv.setHot(null); pfb.append(continueBtn(api)); }
           });
-          pq.append(h('p.small', {}, 'انقر العنصر في مشهد الوادي أو المسه.'));
+          pq.append(h('p.small', {}, L('انقر العنصر في مشهد الوادي أو المسه.', 'Click or tap the element in the canyon view.')));
         } else fb.append(continueBtn(api));
       });
       api.cleanup(offF); api.cleanup(offD); api.cleanup(() => fv.setHot(null));
@@ -230,7 +231,7 @@ export function choice(spec) {
         const ok = Array.isArray(answer) ? answer.includes(o.id) : o.id === answer;
         api.record(spec.record ?? 'explanation', ok, { firstTry: first }); first = false;
         clear(fb);
-        fb.append(h(ok ? 'p.ok' : 'p.bad', {}, ok ? '✓ ' : '✗ ', resolve(spec.feedback, ctx, o.id, answer) ?? (ok ? 'أصبتَ.' : 'لم تُصِب، فانظر في الشواهد مرة أخرى.')));
+        fb.append(h(ok ? 'p.ok' : 'p.bad', {}, ok ? '✓ ' : '✗ ', resolve(spec.feedback, ctx, o.id, answer) ?? (ok ? L('أصبتَ.', 'Right.') : L('لم تُصِب، فانظر في الشواهد مرة أخرى.', 'Not right. Look at the evidence again.'))));
         if (ok) { done = true; btns.forEach((b) => { b.disabled = true; }); fb.append(continueBtn(api)); audio.cue('ok'); }
         else { o.tried = true; btns[opts.indexOf(o)].classList.add('tried'); audio.cue('fail'); if (spec.hint) fb.append(h('p.small', {}, resolve(spec.hint, ctx))); }
       } }, o.text));
@@ -252,25 +253,25 @@ export function numeric(spec) {
       if (spec.prepare) spec.prepare(ctx, api);
       const ui = h('div.beat-numeric');
       const fb = h('div.feedback', { role: 'status' });
-      const input = h('input.answer', { type: 'text', inputmode: 'decimal', 'aria-label': 'جوابك', placeholder: 'عدد' });
+      const input = h('input.answer', { type: 'text', inputmode: 'decimal', 'aria-label': L('جوابك', 'Your answer'), placeholder: L('عدد', 'number') });
       let first = true, done = false;
       const submit = () => {
         if (done) return;
         const truth = resolve(spec.value, ctx);
         const v = parseNumber(input.value);
-        if (!Number.isFinite(v)) { clear(fb); fb.append(h('p.small', {}, 'اكتب عددًا.')); return; }
+        if (!Number.isFinite(v)) { clear(fb); fb.append(h('p.small', {}, L('اكتب عددًا.', 'Enter a number.'))); return; }
         const ok = numericOk(v, truth, resolve(spec.tol, ctx) || { rel: 0.05 });
         api.record(spec.record ?? 'explanation', ok, { firstTry: first }); first = false;
         clear(fb);
-        if (ok) { done = true; fb.append(h('p.ok', {}, `✓ ${fmt(v, spec.digits ?? 2)} ${spec.unit ?? ''} — والقيمة من الطيرة ${fmt(truth, spec.digits ?? 3)} ${spec.unit ?? ''}.`)); if (spec.after) fb.append(h('p', {}, resolve(spec.after, ctx, truth))); fb.append(continueBtn(api)); audio.cue('ok'); }
+        if (ok) { done = true; fb.append(h('p.ok', {}, L(`✓ ${fmt(v, spec.digits ?? 2)} ${spec.unit ?? ''} — والقيمة من الطيرة ${fmt(truth, spec.digits ?? 3)} ${spec.unit ?? ''}.`, `✓ ${fmt(v, spec.digits ?? 2)} ${spec.unit ?? ''} — the flight gives ${fmt(truth, spec.digits ?? 3)} ${spec.unit ?? ''}.`))); if (spec.after) fb.append(h('p', {}, resolve(spec.after, ctx, truth))); fb.append(continueBtn(api)); audio.cue('ok'); }
         else {
-          fb.append(h('p.bad', {}, `✗ القيمة ${fmt(v, spec.digits ?? 2)} ${spec.unit ?? ''} خارج حدّ السماح.`));
+          fb.append(h('p.bad', {}, L(`✗ القيمة ${fmt(v, spec.digits ?? 2)} ${spec.unit ?? ''} خارج حدّ السماح.`, `✗ The value ${fmt(v, spec.digits ?? 2)} ${spec.unit ?? ''} is outside the tolerance.`)));
           fb.append(hintBox({ hints: resolve(spec.hints, ctx, truth) || [], solution: resolve(spec.solution, ctx, truth) }, api));
           audio.cue('fail');
         }
       };
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
-      ui.append(h('p.q', {}, resolve(spec.question, ctx)), h('div.answer-row', {}, input, h('span.unit', {}, spec.unit ?? ''), h('button.btn.primary', { type: 'button', onclick: submit }, 'تحقَّق')), h('p.small', {}, resolve(spec.tolText, ctx) ?? ''), fb);
+      ui.append(h('p.q', {}, resolve(spec.question, ctx)), h('div.answer-row', {}, input, h('span.unit', {}, spec.unit ?? ''), h('button.btn.primary', { type: 'button', onclick: submit }, L('تحقَّق', 'Check'))), h('p.small', {}, resolve(spec.tolText, ctx) ?? ''), fb);
       api.ui(ui);
       setTimeout(() => input.focus({ preventScroll: true }), 50);
     },
@@ -292,9 +293,9 @@ export function segment(spec) {
       const ui = h('div.beat-segment');
       const fb = h('div.feedback', { role: 'status' });
       let sel = null, first = true;
-      const selText = h('p.small', {}, 'اسحب على الراسم لتحدد مدة من الزمن.');
-      const check = h('button.btn.primary', { type: 'button', disabled: true }, 'تحقَّق من التحديد');
-      const off = fv.on('change', (c) => { if (c && c.select) { sel = c.select; selText.textContent = `حدّدتَ ${fmt(sel[0], 2)}–${fmt(sel[1], 2)} s`; check.disabled = sel[1] - sel[0] < 0.01; } });
+      const selText = h('p.small', {}, L('اسحب على الراسم لتحدد مدة من الزمن.', 'Drag across the scope to select a stretch of time.'));
+      const check = h('button.btn.primary', { type: 'button', disabled: true }, L('تحقَّق من التحديد', 'Check the selection'));
+      const off = fv.on('change', (c) => { if (c && c.select) { sel = c.select; selText.textContent = L(`حدّدتَ ${fmt(sel[0], 2)}–${fmt(sel[1], 2)} s`, `You selected ${fmt(sel[0], 2)}–${fmt(sel[1], 2)} s`); check.disabled = sel[1] - sel[0] < 0.01; } });
       check.addEventListener('click', () => {
         const run = fv.session.lastRun ?? { log: fv.session.log, cfg: fv.session.cfg };
         const truth = spec.truth(run, ctx);
@@ -304,11 +305,11 @@ export function segment(spec) {
         const tt = Array.isArray(truth[0]) ? truth : [truth];
         if (ok) {
           fv.o.answerSegments = tt;
-          fb.append(h('p.ok', {}, `✓ ${resolve(spec.okText, ctx, tt) ?? 'هذه هي المدة.'}`), continueBtn(api));
+          fb.append(h('p.ok', {}, `✓ ${resolve(spec.okText, ctx, tt) ?? L('هذه هي المدة.', 'That is the stretch.')}`), continueBtn(api));
           fv.scope.setMode('scrub'); audio.cue('ok');
         } else {
-          fb.append(h('p.bad', {}, '✗ ', resolve(spec.badText, ctx, sel, tt) ?? 'لا يوافق تحديدُك المدةَ التي تظهر في الطيرة.'));
-          fb.append(hintBox({ hints: resolve(spec.hints, ctx, tt) || [], solution: `المدة المحسوبة: ${tt.map((s) => `${fmt(s[0], 2)}–${fmt(s[1], 2)} s`).join(' و')}.` }, api));
+          fb.append(h('p.bad', {}, '✗ ', resolve(spec.badText, ctx, sel, tt) ?? L('لا يوافق تحديدُك المدةَ التي تظهر في الطيرة.', 'Your selection does not match the stretch the flight shows.')));
+          fb.append(hintBox({ hints: resolve(spec.hints, ctx, tt) || [], solution: L(`المدة المحسوبة: ${tt.map((s) => `${fmt(s[0], 2)}–${fmt(s[1], 2)} s`).join(' و')}.`, `The computed stretch is ${tt.map((s) => `${fmt(s[0], 2)}–${fmt(s[1], 2)} s`).join(' and ')}.`) }, api));
           audio.cue('fail');
         }
         fv.dirty = true;
@@ -332,7 +333,7 @@ export function info(spec) {
       if (spec.prepare) spec.prepare(ctx, api);
       const ui = h('div.beat-info');
       if (spec.body) ui.append(...[].concat(resolve(spec.body, ctx, api)));
-      ui.append(continueBtn(api, spec.cta ?? 'تابِع ←'));
+      ui.append(continueBtn(api, spec.cta ?? L('تابِع ←', 'Continue →')));
       api.ui(ui);
     },
   };

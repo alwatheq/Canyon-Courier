@@ -100,8 +100,8 @@ kbd { font: 12px ui-monospace, Menlo, Consolas, monospace; background: var(--pan
 .continue { margin-top: 8px; }
 .answer-row { display: flex; gap: 8px; align-items: center; }
 .answer { font: inherit; width: 140px; padding: 8px; background: #120c09; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; min-height: 40px; }
-.match-row { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: center; margin-bottom: 6px; }
-.match-row select, select.speed { font: inherit; background: #120c09; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px; min-height: 36px; max-width: 100%; }
+.match-row { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px; align-items: center; margin-bottom: 6px; }
+.match-row select, select.speed { font: inherit; background: #120c09; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px; min-height: 36px; max-width: 100%; min-width: 0; }
 .big-slider { display: grid; gap: 4px; font-weight: 600; }
 .gapread { font: 15px ui-monospace, Menlo, Consolas, monospace; color: var(--target); }
 .results ul.mastery { list-style: none; padding: 0; display: flex; gap: 10px; flex-wrap: wrap; }
@@ -200,6 +200,11 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
    bottom within thumb reach; keeper, controls and scope scroll in between. */
 @media (max-width: 760px) {
   :root { --fs: 16px; }
+  /* The top bar wraps to a second row instead of running off the screen (the language button included). */
+  .appbar { height: auto; min-height: 44px; flex-wrap: wrap; justify-content: flex-start; gap: 6px; padding: 6px 8px; }
+  .appbar-right { display: contents; }
+  .brand { margin-inline-end: auto; }
+  .appbar .btn.small { white-space: nowrap; padding-inline: 8px; }
   .hero { grid-template-columns: 1fr; }
   .hero h1 { font-size: 30px; }
   .hero-art { height: 160px; order: -1; }
