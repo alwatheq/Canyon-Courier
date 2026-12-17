@@ -86,7 +86,7 @@ test('replaying one preset does not win: fixed presets on a fixed route tier (se
   const cache = new Map(); const offersOf = (s, l) => { const k = `${s}:${l}`; if (!cache.has(k)) cache.set(k, E.makeOffers(s, l)); return cache.get(k); };
   let wins = 0, runs = 0, skilled = 0;
   for (let seed = 0; seed < 8; seed++) {
-    for (const p of presets) for (const tier of ['long way', 'standard', 'short cut']) {
+    for (const p of presets) for (const tier of ['الطريق الطويل', 'الطريق المعتاد', 'الطريق المختصر']) {
       let s = E.newExpedition(seed); runs++;
       while (s.status === 'playing') {
         const offers = offersOf(seed, s.leg); s = E.checkStuck(s, offers); if (s.status !== 'playing') break;

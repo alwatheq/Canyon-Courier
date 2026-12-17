@@ -2,7 +2,7 @@
 // target steps, A/B comparison with a pinned run, CSV/JSON export and the frequency-domain views
 // (Bode of L, S and T, pole maps, margins, critical gain) for the same configuration.
 
-import { h, clear, fmt, download } from './dom.js';
+import { h, clear, fmt, download, setRich } from './dom.js';
 import { FlightView, PAL } from './flightview.js';
 import { compareTable, cfgDiff } from './beats.js';
 import { drawBode, drawPoles } from './plots.js';
@@ -14,67 +14,72 @@ const DRONE_PARAMS = ['Kp', 'Ki', 'Kd', 'Tf', 'h', 'bw', 'ramp', 'ff', 'Kaw', 'm
 const CASCADE_PARAMS = ['KpO', 'vMax', 'KpV', 'KiV', 'Tf', 'h', 'm', 'payload', 'b', 'tau', 'uMax', 'noise', 'bias', 'res', 'sdelay', 'delay'];
 const DRONE_CHOICES = ['structure', 'useI', 'useD', 'dSource', 'aw', 'schedule'];
 const THERMAL_PARAMS = [
-  { id: 'Kp', unit: 'W/K', max: 60, step: 0.5, label: 'Heater push' }, { id: 'Ki', unit: 'W/(K·s)', max: 5, step: 0.01, fine: 0.002, label: 'Memory' },
-  { id: 'Kd', unit: 'W·s/K', max: 200, step: 1, label: 'Brake' }, 'Tf', { id: 'h', max: 2, step: 0.05 }, 'Kaw',
+  { id: 'Kp', unit: 'W/K', max: 60, step: 0.5, label: 'الكسب التناسبي (المسخّن)' }, { id: 'Ki', unit: 'W/(K·s)', max: 5, step: 0.01, fine: 0.002, label: 'الكسب التكاملي (المسخّن)' },
+  { id: 'Kd', unit: 'W·s/K', max: 200, step: 1, label: 'الكسب التفاضلي (المسخّن)' }, 'Tf', { id: 'h', max: 2, step: 0.05 }, 'Kaw',
   { id: 'noise', unit: 'K', max: 0.5, step: 0.01 }, { id: 'delay', max: 30, step: 0.5, fine: 0.1 }];
 const WINCH_PARAMS = [
   { id: 'Kp', unit: 'N·m/m', max: 40, step: 0.25 }, { id: 'Ki', unit: 'N·m/(m·s)', max: 20, step: 0.1 },
   { id: 'Kd', unit: 'N·m·s/m', max: 10, step: 0.05 }, 'Tf', 'h', 'Kaw', { id: 'uMax', unit: 'N·m', max: 15 }, 'noise', 'delay'];
 
+// Preset names go into <option> elements, which show plain text only: keep them free of $…$.
 const PRESETS = [
-  { id: 'bench', name: 'Benchmark (brief): P only, Kp 4', note: 'm 1 kg, g 9.81, b 1.2 N·s/m, τ 0.08 s, 0–20 N, Kp 4, Ki 0, Kd 0, Tf 0.04 s, h 0.01 s, 0 → 2 m. Crosses 2 m at 1.007 s at 2.63 m/s; peak 2.99 m.',
+  { id: 'bench', name: 'التجربة المرجعية: تناسبي وحده', note: 'العوسق: $m = 1\\,\\mathrm{kg}$، $g = 9.81\\,\\mathrm{m/s^2}$، $b = 1.2\\,\\mathrm{N\\,s/m}$، $\\tau = 0.08\\,\\mathrm{s}$، والدفع بين 0 و20 N. المتحكم: $K_p = 4$، $K_i = 0$، $K_d = 0$، $T_f = 0.04\\,\\mathrm{s}$، $h = 0.01\\,\\mathrm{s}$، والهدف من 0 إلى 2 m. يعبر العوسق 2 m عند 1.007 s بسرعة 2.63 m/s، وتبلغ قمته 2.99 m.',
     cfg: () => benchmarkConfig(), scene: { arches: [{ t0: 0, t1: 3, y: 2.2 }] } },
-  { id: 'bench-d', name: 'Benchmark + Brake 2 (first arch)', note: 'Same drone with Kd 2: the first-arch contract passes (peak 2.02 m, holds ±10 cm from 1.58 s).',
+  { id: 'bench-d', name: 'التجربة المرجعية مع كبحٍ تفاضلي (القوس الأول)', note: 'العوسق نفسه مع $K_d = 2$: يجتاز شرط القوس الأول (القمة 2.02 m، ويستقر ضمن ±10 cm من الهدف ابتداءً من 1.58 s).',
     cfg: () => benchmarkConfig({ ctrl: { Kd: 2 } }), scene: { arches: [{ t0: 0, t1: 3, y: 2.2 }] } },
-  { id: 'pid-load', name: 'PID in a steady downdraft', note: 'A 2 N downdraft from 3 s. With memory on, I rebuilds the missing push and the offset vanishes.',
+  { id: 'pid-load', name: 'PID في تيار هابط ثابت', note: 'تيار هابط قوته 2 N يبدأ عند 3 s. فإذا عمل التكامل بنى $I$ الدفعَ الناقص، وزال الخطأ الدائم.',
     cfg: () => benchmarkConfig({ ctrl: { Kd: 2, Ki: 1 }, disturbances: [{ type: 'load', t0: 3, F: 2 }], duration: 12 }) },
-  { id: 'windup', name: 'Long climb with windup', note: 'Thrust limit 13 N, climb 0 → 8 m, high memory. Try the windup choices.',
+  { id: 'windup', name: 'صعود طويل وتراكم التكامل', note: 'حد الدفع 13 N، والصعود من 0 إلى 8 m، والكسب التكاملي كبير. جرّب خيارات الحماية من تراكم التكامل.',
     cfg: () => benchmarkConfig({ params: { uMax: 13 }, ctrl: { Kp: 4, Kd: 3, Ki: 2, aw: 'none' }, duration: 16, extra: { target: { r0: 8, steps: [] } } }), scene: { yMax: 11 } },
-  { id: 'rain', name: 'Rain on the sensor', note: 'σ = 2 cm altimeter noise. Compare derivative on error vs measurement and the filter Tf.',
+  { id: 'rain', name: 'مطر على الحساس', note: 'على مقياس الارتفاع ضجيجٌ انحرافه المعياري $\\sigma = 2\\,\\mathrm{cm}$. قارِن التفاضل على الخطأ بالتفاضل على القياس، وجرّب مرشّح التفاضل $T_f$.',
     cfg: () => benchmarkConfig({ ctrl: { Kd: 2, Ki: 1, Tf: 0.02 }, extra: { sensor: { noise: 0.02 }, target: { r0: 1, steps: [{ t: 3, r: 2 }] } } }) },
-  { id: 'delay', name: 'Delayed relay', note: '60 ms transport delay and h = 0.03 s. Raise Kp until it rings.',
+  { id: 'delay', name: 'مرحِّل متأخر', note: 'زمن ميت قدره 60 ms بين الأمر والمحرك، و$h = 0.03\\,\\mathrm{s}$. ارفع $K_p$ حتى تتذبذب الاستجابة ولا تهدأ.',
     cfg: () => benchmarkConfig({ ctrl: { Kd: 2, Ki: 1, h: 0.03 }, extra: { actuator: { delay: 0.06 } } }) },
-  { id: 'cascade', name: 'Cascade: altitude → speed → thrust', note: 'Outer loop asks for a climb speed, inner loop tracks it. Speed limit caps the climb.',
+  { id: 'cascade', name: 'تحكم متتالٍ: ارتفاع ← سرعة ← دفع', note: 'تطلب الحلقة الخارجية سرعةَ صعود، وتتبعها الحلقة الداخلية. وحدُّ السرعة يقيّد الصعود.',
     cfg: () => benchmarkConfig({ ctrl: { structure: 'cascade', KpO: 2, vMax: 2.5, KpV: 4, KiV: 4 }, duration: 8 }) },
-  { id: 'payload', name: 'Heavy parcel, scheduled gains', note: '0.6 kg payload. Gain schedule scales the gains with the estimated mass.',
+  { id: 'payload', name: 'طرد ثقيل وجدولة الكسب', note: 'حمولة 0.6 kg. تغيّر جدولة الكسب الكسوبَ على قدر الكتلة المقدَّرة.',
     cfg: () => benchmarkConfig({ params: { payload: 0.6 }, ctrl: { Kd: 2, Ki: 1, schedule: false, mEstimate: 1.6, ff: 0 }, duration: 8 }) },
-  { id: 'thermal', name: 'Thermal medicine case (chapter 9)', note: 'Heater 0–60 W, night air −6 °C, target 4 °C. Two lags: an FOPDT fit is an approximation.', plant: 'thermal',
+  { id: 'thermal', name: 'حالة الدواء الحراري (الفصل 9)', note: `المسخّن بين 0 و60 W، وهواء الليل ${fmt(-6, 0, '°C')}، والهدف 4 °C. في المنظومة تأخّران، فنموذج الرتبة الأولى مع زمن ميت (FOPDT) تقريبٌ لها لا أكثر.`, plant: 'thermal',
     cfg: () => ({ plant: 'thermal', ctrl: { Kp: 8, Ki: 0.08, Kd: 0, Tf: 1, h: 0.5, aw: 'conditional' }, target: { r0: 4 }, init: { y: -6 }, duration: 600 }), scene: { yMin: -8, yMax: 8, band: { half: 0.5 } } },
-  { id: 'winch', name: 'Cliff winch (exam plant)', note: 'Crate 4 kg on a 0.1 m drum, motor lag 0.05 s, torque 0–8 N·m.', plant: 'winch',
+  { id: 'winch', name: 'رافعة الجرف (منظومة الامتحان)', note: 'صندوق كتلته 4 kg على أسطوانة نصف قطرها 0.1 m، وتأخر المحرك 0.05 s، والعزم بين 0 و8 N·m.', plant: 'winch',
     cfg: () => ({ plant: 'winch', ctrl: { Kp: 6, Ki: 2, Kd: 1.5, Tf: 0.03, h: 0.01, aw: 'conditional' }, target: { r0: 1.5 }, duration: 8 }), scene: { yMin: -0.3, yMax: 2.5 } },
 ];
 
 const INJECT = {
   drone: [
-    { label: 'Gust ↓ (3 N, 0.4 s)', ev: (t) => ({ type: 'disturb', d: { type: 'gust', t, dur: 0.4, F: 3 }, label: 'gust ↓' }) },
-    { label: 'Updraft ↑ (3 N)', ev: (t) => ({ type: 'disturb', d: { type: 'gust', t, dur: 0.4, F: -3 }, label: 'updraft ↑' }) },
-    { label: 'Downdraft on (2 N)', ev: (t) => ({ type: 'disturb', d: { type: 'load', t0: t, F: 2 }, label: 'downdraft 2 N' }) },
-    { label: 'Downdraft off', ev: () => ({ type: 'endLoad', label: 'downdraft off' }) },
+    { label: 'هبّة ↓ (3 N، 0.4 s)', ev: (t) => ({ type: 'disturb', d: { type: 'gust', t, dur: 0.4, F: 3 }, label: 'هبّة ↓' }) },
+    { label: 'تيار صاعد ↑ (3 N)', ev: (t) => ({ type: 'disturb', d: { type: 'gust', t, dur: 0.4, F: -3 }, label: 'تيار صاعد ↑' }) },
+    { label: 'شغّل تيارًا هابطًا (2 N)', ev: (t) => ({ type: 'disturb', d: { type: 'load', t0: t, F: 2 }, label: 'تيار هابط 2 N' }) },
+    { label: 'أوقف التيار الهابط', ev: () => ({ type: 'endLoad', label: 'توقّف التيار الهابط' }) },
   ],
   thermal: [
-    { label: 'Door opens (−15 W)', ev: (t) => ({ type: 'disturb', d: { type: 'load', t0: t, t1: t + 60, F: 15 }, label: 'door open 60 s' }) },
-    { label: 'Cold snap (steady 8 W loss)', ev: (t) => ({ type: 'disturb', d: { type: 'load', t0: t, F: 8 }, label: 'cold snap' }) },
+    { label: `فُتح الباب (${fmt(-15, 0, 'W')})`, ev: (t) => ({ type: 'disturb', d: { type: 'load', t0: t, t1: t + 60, F: 15 }, label: 'الباب مفتوح 60 s' }) },
+    { label: 'موجة برد (فقدٌ ثابت 8 W)', ev: (t) => ({ type: 'disturb', d: { type: 'load', t0: t, F: 8 }, label: 'موجة برد' }) },
   ],
   winch: [
-    { label: 'Snag (20 N, 0.3 s)', ev: (t) => ({ type: 'disturb', d: { type: 'gust', t, dur: 0.3, F: 20 }, label: 'snag' }) },
-    { label: 'Extra crate (+15 N)', ev: (t) => ({ type: 'disturb', d: { type: 'load', t0: t, F: 15 }, label: 'extra crate' }) },
+    { label: 'علِق الحبل (20 N، 0.3 s)', ev: (t) => ({ type: 'disturb', d: { type: 'gust', t, dur: 0.3, F: 20 }, label: 'علوق الحبل' }) },
+    { label: `صندوق إضافي (${'\u200E'}+15 N)`, ev: (t) => ({ type: 'disturb', d: { type: 'load', t0: t, F: 15 }, label: 'صندوق إضافي' }) },
   ],
 };
+
+// Arabic counting for "n recorded events" and "n things changed".
+const eventsText = (n) => (n === 0 ? 'لم يُسجَّل حدث' : n === 1 ? 'سُجِّل حدث واحد' : n === 2 ? 'سُجِّل حدثان' : n <= 10 ? `سُجِّلت ${n} أحداث` : `سُجِّل ${n} حدثًا`);
+const changesText = (n) => (n === 2 ? 'تغيّر أمران' : n <= 10 ? `تغيّرت ${n} أمور` : `تغيّر ${n} أمرًا`);
 
 export class LabScreen {
   constructor(app) { this.app = app; this.preset = PRESETS[0]; this.pinned = null; this.tab = 'inject'; }
 
   mount(root) {
-    document.title = 'Lab · Canyon Courier';
-    this.presetSel = h('select', { 'aria-label': 'Preset', onchange: () => this.load(PRESETS.find((p) => p.id === this.presetSel.value)) },
+    document.title = 'المختبر · ساعي الوادي';
+    this.presetSel = h('select', { 'aria-label': 'الإعداد الجاهز', onchange: () => this.load(PRESETS.find((p) => p.id === this.presetSel.value)) },
       PRESETS.map((p) => h('option', { value: p.id }, p.name)));
     this.noteEl = h('p.objective');
     this.head = h('header.mhead', {},
-      h('button.btn.small.back', { type: 'button', onclick: () => this.app.go('map'), 'aria-label': 'Back to the canyon map' }, '← Map'),
-      h('div.mtitle', {}, h('span.chap', {}, 'Open workshop'), h('h1', {}, 'The Lab')),
-      h('label.preset', {}, 'Preset ', this.presetSel), this.noteEl);
+      h('button.btn.small.back', { type: 'button', onclick: () => this.app.go('map'), 'aria-label': 'العودة إلى خريطة الوادي' }, '→ الخريطة'),
+      h('div.mtitle', {}, h('span.chap', {}, 'ورشة مفتوحة'), h('h1', {}, 'المختبر')),
+      h('label.preset', {}, 'الإعداد الجاهز ', this.presetSel), this.noteEl);
     this.fvRoot = h('div.fv-root');
-    this.side = h('aside.keeper-card.lab-side', { 'aria-label': 'Lab tools' });
+    this.side = h('aside.keeper-card.lab-side', { 'aria-label': 'أدوات المختبر' });
     this.root = h('div.screen.mission.lab', {}, this.head, h('div.mbody', {}, this.fvRoot, this.side));
     root.append(this.root);
     this.headRO = new ResizeObserver(() => this.root.style.setProperty('--headH', `${this.head.offsetHeight}px`)); this.headRO.observe(this.head);
@@ -88,7 +93,7 @@ export class LabScreen {
     });
     this.buildSide();
     const saved = this.app.progress.data.lab;
-    if (saved?.cfg) { const p = PRESETS.find((x) => x.id === saved.preset) || PRESETS[0]; this.presetSel.value = p.id; this.load({ ...p, note: `Your saved Lab setup (started from “${p.name}”). The panel shows its current values; the preset description no longer applies.` }, saved.cfg); }
+    if (saved?.cfg) { const p = PRESETS.find((x) => x.id === saved.preset) || PRESETS[0]; this.presetSel.value = p.id; this.load({ ...p, note: `ضبطُك المحفوظ في المختبر (بدأ من «${p.name}»). تعرض اللوحة قيمه الحالية، ولم يعد وصف الإعداد الجاهز ينطبق عليه.` }, saved.cfg); }
     else this.load(PRESETS[0]);
   }
 
@@ -98,7 +103,7 @@ export class LabScreen {
     const cfg = normalizeConfig(cfgOverride ? JSON.parse(JSON.stringify(cfgOverride)) : preset.cfg());
     const plant = cfg.plant ?? 'drone';
     this.plant = plant;
-    this.noteEl.textContent = preset.note;
+    setRich(this.noteEl, preset.note);
     const casc = cfg.ctrl?.structure === 'cascade';
     const params = plant === 'thermal' ? THERMAL_PARAMS : plant === 'winch' ? WINCH_PARAMS : casc ? CASCADE_PARAMS : DRONE_PARAMS;
     const choices = plant === 'drone' ? DRONE_CHOICES : ['useI', 'useD', 'dSource', 'aw'];
@@ -108,14 +113,14 @@ export class LabScreen {
     const scene = { time: 'day', band: { half: plant === 'thermal' ? 0.5 : 0.1 }, yMin: -0.4, yMax: Math.max(3.2, r0 * 1.35), ground: null, ...(preset.scene || {}) };
     this.fv.setup({ cfg, scene, params, choices, allowFresh: true, allowBranch: true, ghost: true, keepGhost: false,
       panels: ['height', 'terms', 'thrust'], showMeasured: undefined,
-      compare: () => (this.pinned && this.pinned.cfg.plant === plant ? [{ log: this.pinned.log, color: '#c9a7ff', dash: [6, 4], label: `pinned A: ${this.pinned.name}` }] : null),
-      targetLabel: `target ${fmt(r0, 2, P.y.unit)}`,
+      compare: () => (this.pinned && this.pinned.cfg.plant === plant ? [{ log: this.pinned.log, color: '#c9a7ff', dash: [6, 4], label: `A المثبّتة: ${this.pinned.name}` }] : null),
+      targetLabel: `الهدف ${fmt(r0, 2, P.y.unit)}`,
     });
     this.renderTab();
   }
 
   buildSide() {
-    const tabs = [['inject', 'Live events'], ['compare', 'A/B compare'], ['analysis', 'Analysis'], ['data', 'Save & export']];
+    const tabs = [['inject', 'أحداث الطيران'], ['compare', 'مقارنة A/B'], ['analysis', 'التحليل'], ['data', 'الحفظ والتصدير']];
     this.tabBtns = tabs.map(([id, label]) => h('button.tab', { type: 'button', role: 'tab', 'aria-selected': String(id === this.tab), onclick: () => { this.tab = id; this.tabBtns.forEach((b, i) => b.setAttribute('aria-selected', String(tabs[i][0] === id))); this.renderTab(); } }, label));
     this.pane = h('div.pane.lab-pane');
     this.side.append(h('div.tabs', { role: 'tablist' }, this.tabBtns), this.pane);
@@ -129,66 +134,66 @@ export class LabScreen {
   injectTab() {
     const s = this.fv.session;
     const P = PLANTS[this.plant];
-    const note = h('p.small', { role: 'status' }, 'Launch, then inject while it flies. Every event is recorded, so Retry replays it exactly and the run can be exported.');
+    const note = h('p.small', { role: 'status' }, 'أقلِع، ثم أدخِل الأحداث والعوسق طائر. يُسجَّل كل حدث، فيعيده زر «أعِد» كما وقع، وتُصدَّر الطيرة بأحداثها.');
     const mk = (it) => h('button.btn', { type: 'button', onclick: () => {
-      if (s.status !== 'flying' && s.status !== 'paused') { note.textContent = 'Launch first — events are injected into a flight in progress.'; return; }
+      if (s.status !== 'flying' && s.status !== 'paused') { note.textContent = 'أقلِع أولًا: الأحداث تدخل على طيرة جارية.'; return; }
       const t = s.sim.k * s.sim.h;
-      s.live(it.ev(t)); note.textContent = `${it.label} at ${fmt(t, 2)} s (recorded).`;
+      s.live(it.ev(t)); note.textContent = `${it.label} عند ${fmt(t, 2)} s (سُجِّل).`;
     } }, it.label);
-    const tgt = h('input.num', { type: 'number', step: this.plant === 'thermal' ? 0.5 : 0.1, value: fmt(s.cfg.target.r0 + (this.plant === 'thermal' ? 2 : 0.5), 2).replace('−', '-'), 'aria-label': `New target in ${P.y.unit}` });
+    const tgt = h('input.num', { type: 'number', step: this.plant === 'thermal' ? 0.5 : 0.1, value: fmt(s.cfg.target.r0 + (this.plant === 'thermal' ? 2 : 0.5), 2).replace('−', '-'), 'aria-label': `الهدف الجديد بوحدة ${P.y.unit}` });
     const stepBtn = h('button.btn', { type: 'button', onclick: () => {
       const r = Number(tgt.value); if (!Number.isFinite(r)) return;
-      if (s.status !== 'flying' && s.status !== 'paused') { note.textContent = 'Launch first.'; return; }
-      s.live({ type: 'target', r }); note.textContent = `Target step to ${fmt(r, 2, P.y.unit)} at ${fmt(s.sim.k * s.sim.h, 2)} s.`;
-    } }, 'Step target');
+      if (s.status !== 'flying' && s.status !== 'paused') { note.textContent = 'أقلِع أولًا.'; return; }
+      s.live({ type: 'target', r }); note.textContent = `قفز الهدف إلى ${fmt(r, 2, P.y.unit)} عند ${fmt(s.sim.k * s.sim.h, 2)} s.`;
+    } }, 'انقل الهدف');
     const manual = this.plant === 'drone' ? h('button.btn', { type: 'button', onclick: () => {
-      if (s.status !== 'flying' && s.status !== 'paused') { note.textContent = 'Launch first.'; return; }
+      if (s.status !== 'flying' && s.status !== 'paused') { note.textContent = 'أقلِع أولًا.'; return; }
       const auto = s.sim.ctrl.mode !== 'manual';
-      s.live({ type: 'param', path: 'ctrl.mode', value: auto ? 'manual' : 'auto', label: auto ? 'to manual' : 'to autopilot' });
-      note.textContent = auto ? 'Manual: hold ↑/↓ (or W/S) to add thrust. Switch back to see the handover.' : 'Back on autopilot.';
+      s.live({ type: 'param', path: 'ctrl.mode', value: auto ? 'manual' : 'auto', label: auto ? 'إلى اليدوي' : 'إلى الطيار الآلي' });
+      note.textContent = auto ? 'يدوي: اضغط مطوّلًا ↑ أو ↓ (أو W وS) لتزيد الدفع أو تنقصه، ثم عُد إلى الآلي لترى التسليم.' : 'عاد الطيار الآلي.';
       this.fv.manual = auto; this.fv.manualPad.hidden = !auto; this.fv.updateTransport();
-    } }, 'Manual ⇄ autopilot') : null;
+    } }, 'يدوي ⇄ آلي') : null;
     this.put(
-      h('h3', {}, 'Live events'), h('div.btn-grid', {}, ...(INJECT[this.plant] || []).map(mk)),
-      h('div.row', {}, h('label', {}, 'Target ', tgt, ` ${P.y.unit}`), stepBtn), manual ? h('div.row', {}, manual) : null, note,
-      h('h3', {}, 'Run summary'), this.summaryEl());
+      h('h3', {}, 'أحداث في أثناء الطيران'), h('div.btn-grid', {}, ...(INJECT[this.plant] || []).map(mk)),
+      h('div.row', {}, h('label', {}, 'الهدف ', tgt, ` ${P.y.unit}`), stepBtn), manual ? h('div.row', {}, manual) : null, note,
+      h('h3', {}, 'خلاصة الطيرة'), this.summaryEl());
   }
 
   summaryEl() {
     const run = this.fv.session.lastRun;
-    if (!run) return h('p.small', {}, 'No finished run yet.');
+    if (!run) return h('p.small', {}, 'لم تكتمل طيرة بعد.');
     const P = PLANTS[run.cfg.plant];
-    const t = compareTable(run, run, { labelA: 'this run', labelB: '', band: run.cfg.plant === 'thermal' ? 0.5 : 0.1 });
+    const t = compareTable(run, run, { labelA: 'هذه الطيرة', labelB: '', band: run.cfg.plant === 'thermal' ? 0.5 : 0.1 });
     t.querySelectorAll('tr').forEach((tr) => { tr.lastChild?.remove(); tr.lastChild?.remove(); });
     t.querySelector('p')?.remove();
-    return h('div', {}, t, h('p.small', {}, `Units: height in ${P.y.unit}; metrics defined in the scope legend help. ${run.events.length} recorded event(s).`));
+    return h('div', {}, t, h('p.small', {}, `الوحدات: ${run.cfg.plant === 'thermal' ? 'الحرارة' : 'الارتفاع'} بـ ${P.y.unit}، وتعريف المقاييس في مساعدة مفتاح الراسم. ${eventsText(run.events.length)}.`));
   }
 
   compareTab() {
     const run = this.fv.session.lastRun;
     const pinBtn = h('button.btn', { type: 'button', disabled: !run, onclick: () => {
-      this.pinned = { ...run, name: this.describe(run) }; this.app.toast('Pinned as A'); this.renderTab(); this.fv.dirty = true;
-    } }, run ? `📌 Pin latest run as A` : 'Fly a run to pin it');
-    this.pane.append(h('h3', {}, 'A/B comparison'),
-      h('p.small', {}, 'Pin a run as A, change one thing, fly again: the latest run is B. Same seed and same events make it a fair test; the table says when it is not.'), pinBtn);
+      this.pinned = { ...run, name: this.describe(run) }; this.app.toast('ثُبِّتت الطيرة A'); this.renderTab(); this.fv.dirty = true;
+    } }, run ? '📌 ثبّت آخر طيرة لتكون A' : 'طِر أولًا لتثبّت طيرة');
+    this.pane.append(h('h3', {}, 'مقارنة A/B'),
+      h('p.small', {}, 'ثبّت طيرةً لتكون A، وغيّر أمرًا واحدًا، ثم طِر ثانية: آخر طيرة هي B. والبذرة نفسها والأحداث نفسها تجعلان المقارنة عادلة، والجدول يخبرك إن لم تكن.'), pinBtn);
     if (this.pinned && run && run.id !== this.pinned.id && this.pinned.cfg.plant === run.cfg.plant) {
       const diff = cfgDiff(this.pinned.cfg, run.cfg);
       const evA = JSON.stringify(this.pinned.events.map((e) => ({ ...e, seq: 0 }))), evB = JSON.stringify(run.events.map((e) => ({ ...e, seq: 0 })));
-      this.put(compareTable(this.pinned, run, { labelA: 'A (pinned)', labelB: 'B (latest)', band: run.cfg.plant === 'thermal' ? 0.5 : 0.1 }),
-        h('p.small', {}, diff.length > 1 ? `${diff.length} things changed — the difference cannot be pinned on one of them.` : diff.length === 1 ? 'Exactly one change: a clean comparison.' : 'Same configuration.'),
-        evA !== evB ? h('p.small.warn', {}, 'The live events differ between A and B, so the conditions were not identical.') : null,
+      this.put(compareTable(this.pinned, run, { labelA: 'A (المثبّتة)', labelB: 'B (الأخيرة)', band: run.cfg.plant === 'thermal' ? 0.5 : 0.1 }),
+        h('p.small', {}, diff.length > 1 ? `${changesText(diff.length)}، فلا يُنسب الفرق إلى واحد منها.` : diff.length === 1 ? 'تغيّر أمر واحد لا غير: مقارنة نظيفة.' : 'الإعدادات نفسها.'),
+        evA !== evB ? h('p.small.warn', {}, 'اختلفت أحداث الطيران بين A وB، فلم تتساوَ الظروف.') : null,
         h('button.btn.small', { type: 'button', onclick: () => {
-          this.app.progress.saveComparison({ a: this.describe(this.pinned), b: this.describe(run), diff: diff.map((d) => `${d.path} ${d.a}→${d.b}`) });
-          this.app.toast('Comparison saved');
-        } }, 'Save this comparison'));
-    } else if (this.pinned) this.pane.append(h('p.small', {}, `A = ${this.pinned.name}. Now change something and fly.`));
+          this.app.progress.saveComparison({ a: this.describe(this.pinned), b: this.describe(run), diff: diff.map((d) => `${d.path} ${d.a} ← ${d.b}`) });
+          this.app.toast('حُفظت المقارنة');
+        } }, 'احفظ هذه المقارنة'));
+    } else if (this.pinned) this.pane.append(h('p.small', {}, `A هي: ${this.pinned.name}. غيّر الآن أمرًا وطِر.`));
     const saved = this.app.progress.data.comparisons || [];
-    if (saved.length) this.pane.append(h('details', {}, h('summary', {}, `Saved comparisons (${saved.length})`), h('ul.small', {}, saved.map((c) => h('li', {}, `${c.a}  vs  ${c.b}: ${(c.diff || []).join('; ') || 'no change'}`)))));
+    if (saved.length) this.pane.append(h('details', {}, h('summary', {}, `المقارنات المحفوظة (${saved.length})`), h('ul.small', {}, saved.map((c) => h('li', {}, `${c.a}  مقابل  ${c.b}: ${(c.diff || []).join('؛ ') || 'لا تغيير'}`)))));
   }
 
   describe(run) {
     const c = run.cfg.ctrl;
-    return c.structure === 'cascade' ? `cascade Kpo ${c.KpO} Kpv ${c.KpV} Kiv ${c.KiV}` : `Kp ${c.Kp} Ki ${c.useI === false ? 'off' : c.Ki} Kd ${c.useD === false ? 'off' : c.Kd}`;
+    return c.structure === 'cascade' ? `تتالٍ: Kpo ${c.KpO} · Kpv ${c.KpV} · Kiv ${c.KiV}` : `Kp ${c.Kp} · Ki ${c.useI === false ? 'معطّل' : c.Ki} · Kd ${c.useD === false ? 'معطّل' : c.Kd}`;
   }
 
   put(...els) { this.pane.append(...els.filter(Boolean)); }
@@ -203,61 +208,61 @@ export class LabScreen {
     const ctrl = { useP: true, useI: true, useD: true, Tf: 0.04, h: 0.01, ...cfg.ctrl };
     const delay = (cfg.actuator?.delay || 0) + (cfg.sensor?.delay || 0);
     if (ctrl.structure === 'cascade') {
-      this.pane.append(h('h3', {}, 'Analysis'), h('p.small', {}, 'The frequency-domain views cover the single-loop PID. For the cascade, compare in time domain (A/B tab) or switch Architecture to single PID.'));
+      this.pane.append(h('h3', {}, 'التحليل'), h('p.small', {}, 'مخططات المجال الترددي هنا لحلقة PID مفردة. أما التتالي فقارِن طيراته في المجال الزمني (تبويب A/B)، أو بدّل البنية إلى «PID مفرد».'));
       return;
     }
     const sampledChk = h('input', { type: 'checkbox', checked: !!this.sampled, onchange: () => { this.sampled = sampledChk.checked; this.renderTab(); } });
-    const bodeCv = h('canvas.plot', { role: 'img', 'aria-label': 'Bode plot of the loop gain L, sensitivity S and complementary sensitivity T' });
-    const polesCv = h('canvas.plot.square', { role: 'img', 'aria-label': 'Closed-loop pole map' });
+    const bodeCv = h('canvas.plot', { role: 'img', 'aria-label': 'مخطط بودي لكسب الحلقة L ودالة الحساسية S ودالة الحساسية المتمّمة T' });
+    const polesCv = h('canvas.plot.square', { role: 'img', 'aria-label': 'خريطة أقطاب الحلقة المغلقة' });
     const opt = { sampled: !!this.sampled };
     const mg = margins(plant, params, ctrl, delay, opt);
     const pts = bode(plant, params, ctrl, { wMin: plant === 'thermal' ? 0.0005 : 0.05, wMax: plant === 'thermal' ? 5 : 300, n: 260, delay, ...opt });
     let poles, stable, polesNote;
-    if (this.sampled) { poles = discretePoles(plant, params, ctrl, delay); const rho = spectralRadius(poles); stable = rho < 1; polesNote = `largest |z| = ${fmt(rho, 4)}`; }
-    else { poles = continuousPoles(plant, params, ctrl, delay); const mr = maxReal(poles); stable = mr < 0; polesNote = `largest Re s = ${fmt(mr, 3)} 1/s${delay ? ' (delay as 1st-order Padé)' : ''}`; }
+    if (this.sampled) { poles = discretePoles(plant, params, ctrl, delay); const rho = spectralRadius(poles); stable = rho < 1; polesNote = `أكبر $|z| = ${rho.toFixed(4)}$`; }
+    else { poles = continuousPoles(plant, params, ctrl, delay); const mr = maxReal(poles); stable = mr < 0; polesNote = `أكبر $\\operatorname{Re} s = ${mr.toFixed(3)}\\,\\mathrm{s^{-1}}$${delay ? ' (قُرِّب التأخير بتقريب Padé من الرتبة الأولى)' : ''}`; }
     const kc = criticalKp(plant, params, ctrl, { discrete: !!this.sampled, delay });
     const kcOther = criticalKp(plant, params, ctrl, { discrete: !this.sampled, delay });
     const routh = plant === 'drone' && !ctrl.Ki && !ctrl.Kd && !delay ? droneRouthKp({ m: params.m + (params.payload || 0), b: params.b, tau: params.tau }) : null;
     const row = (k, v) => h('tr', {}, h('th', {}, k), h('td', {}, v));
     this.put(
-      h('h3', {}, 'Analysis of the current tune'),
-      h('label.chk', {}, sampledChk, ` include sampling (h = ${fmt(ctrl.h, 3)} s, zero-order hold)`),
-      h('p.small.warn', {}, `Linear model: ${P.linear(params).assumptions}`),
+      h('h3', {}, 'تحليل الضبط الحالي'),
+      h('label.chk', {}, sampledChk, ` احسب أثر أخذ العيّنات ($h = ${ctrl.h.toFixed(3)}\\,\\mathrm{s}$، مع ماسك من الرتبة الصفرية)`),
+      h('p.small.warn', {}, `نموذج خطي: ${P.linear(params).assumptions}`),
       bodeCv,
       h('table.metrics', {}, h('tbody', {},
-        row('crossover ωc', mg.wc ? `${fmt(mg.wc, 2)} rad/s` : 'none'),
-        row('phase margin', mg.pm !== null ? `${fmt(mg.pm, 1)}°` : '—'),
-        row('gain margin', mg.gm ? `${fmt(mg.gm, 2)}× (${fmt(mg.gmDb, 1)} dB) at ${fmt(mg.w180, 2)} rad/s` : 'infinite (phase never reaches −180°)'),
-        row('peak sensitivity Ms', `${fmt(mg.Ms, 2)} at ${fmt(mg.wMs, 2)} rad/s`),
-        row('bandwidth (|T| = 0.707)', mg.wb ? `${fmt(mg.wb, 2)} rad/s` : '—'),
-        row('closed loop', `${stable ? 'stable' : 'UNSTABLE'} · ${polesNote}`),
-        row(`critical Kp (${this.sampled ? 'sampled' : 'continuous'})`, Number.isFinite(kc) && kc ? fmt(kc, 3) : 'none found up to 200'),
-        row(`critical Kp (${this.sampled ? 'continuous' : 'sampled'})`, Number.isFinite(kcOther) && kcOther ? fmt(kcOther, 3) : 'none found up to 200'),
-        routh ? row('Routh bound (P only)', fmt(routh, 3)) : null)),
-      h('p.small', {}, 'Critical Kp holds the other gains fixed and raises Kp until a closed-loop pole reaches the stability boundary.'),
+        row('تردد العبور $\\omega_c$', mg.wc ? `${fmt(mg.wc, 2)} rad/s` : 'لا عبور'),
+        row('هامش الطور $\\varphi_m$', mg.pm !== null ? `${fmt(mg.pm, 1)}°` : '—'),
+        row('هامش الكسب $A_m$', mg.gm ? `${fmt(mg.gm, 2)}× (${fmt(mg.gmDb, 1)} dB) عند ${fmt(mg.w180, 2)} rad/s` : `لا نهائي (لا يبلغ الطور ${fmt(-180, 0)}°)`),
+        row('الحساسية القصوى $M_s$', `${fmt(mg.Ms, 2)} عند ${fmt(mg.wMs, 2)} rad/s`),
+        row('عرض النطاق ($|T| = 0.707$)', mg.wb ? `${fmt(mg.wb, 2)} rad/s` : '—'),
+        row('الحلقة المغلقة', `${stable ? 'مستقرة' : '**غير مستقرة**'} · ${polesNote}`),
+        row(`$K_p$ الحرج (${this.sampled ? 'مع أخذ العيّنات' : 'زمن مستمر'})`, Number.isFinite(kc) && kc ? fmt(kc, 3) : 'لا حدّ حتى 200'),
+        row(`$K_p$ الحرج (${this.sampled ? 'زمن مستمر' : 'مع أخذ العيّنات'})`, Number.isFinite(kcOther) && kcOther ? fmt(kcOther, 3) : 'لا حدّ حتى 200'),
+        routh ? row('حدّ راوث (تناسبي وحده)', fmt(routh, 3)) : null)),
+      h('p.small', {}, 'يُحسب $K_p$ الحرج بتثبيت الكسوب الأخرى ورفع $K_p$ حتى يبلغ قطبٌ من أقطاب الحلقة المغلقة حدَّ الاستقرار.'),
       polesCv);
     requestAnimationFrame(() => {
       drawBode(bodeCv, pts, { series: [{ key: 'magL', label: '|L|', color: PAL.P }, { key: 'magS', label: '|S|', color: PAL.D, dash: [5, 3] }, { key: 'magT', label: '|T|', color: PAL.I, dash: [2, 3] }],
-        markers: [{ w: mg.wc, label: 'ωc', color: PAL.target }, { w: mg.w180, label: '−180°', color: '#ff6b5e', row: 1 }], title: this.sampled ? 'sampled' : 'continuous' });
-      drawPoles(polesCv, [{ poles, label: `${this.sampled ? 'z' : 's'} poles, current tune`, color: stable ? PAL.ok : '#ff6b5e' }], { discrete: !!this.sampled });
+        markers: [{ w: mg.wc, label: 'ωc', color: PAL.target }, { w: mg.w180, label: '−180°', color: '#ff6b5e', row: 1 }], title: this.sampled ? 'مع أخذ العيّنات' : 'زمن مستمر' });
+      drawPoles(polesCv, [{ poles, label: `أقطاب ${this.sampled ? 'z' : 's'}، الضبط الحالي`, color: stable ? PAL.ok : '#ff6b5e' }], { discrete: !!this.sampled });
     });
   }
 
   dataTab() {
     const s = this.fv.session;
-    const file = h('input', { type: 'file', accept: 'application/json', 'aria-label': 'Load a configuration JSON file', onchange: async () => {
+    const file = h('input', { type: 'file', accept: 'application/json', 'aria-label': 'حمّل ملف إعدادات JSON', onchange: async () => {
       const f = file.files[0]; if (!f) return;
-      try { const j = JSON.parse(await f.text()); const cfg = j.cfg || j; if (!cfg.ctrl) throw new Error('no ctrl section'); this.load({ ...this.preset, note: `Loaded ${f.name}` }, cfg); this.app.toast('Configuration loaded'); }
-      catch (e) { this.app.toast(`Could not load: ${e.message}`); }
+      try { const j = JSON.parse(await f.text()); const cfg = j.cfg || j; if (!cfg.ctrl) throw new Error('ليس في الملف قسم ctrl'); this.load({ ...this.preset, note: `حُمِّل ${f.name}` }, cfg); this.app.toast('حُمِّلت الإعدادات'); }
+      catch (e) { this.app.toast(`تعذّر التحميل: ${e.message}`); }
     } });
-    this.pane.append(h('h3', {}, 'Save & export'),
+    this.pane.append(h('h3', {}, 'الحفظ والتصدير'),
       h('div.btn-grid', {},
-        h('button.btn', { type: 'button', onclick: () => { this.app.progress.set('lab', { preset: this.preset.id, cfg: this.fv.currentCfg() }); this.app.toast('Lab setup saved in this browser'); } }, '💾 Save Lab setup'),
-        h('button.btn', { type: 'button', onclick: () => { this.app.progress.set('lab', null); this.load(PRESETS[0]); this.presetSel.value = PRESETS[0].id; } }, 'Forget saved setup'),
-        h('button.btn', { type: 'button', disabled: !s.lastRun, onclick: () => this.fv.exportCSV() }, '⤓ Last run: CSV + config'),
-        h('button.btn', { type: 'button', onclick: () => download('canyon-courier-lab-config.json', JSON.stringify({ cfg: this.fv.currentCfg() }, null, 2), 'application/json') }, '⤓ Config only (JSON)')),
-      h('label.small', {}, 'Load a config JSON: ', file),
-      h('p.small', {}, 'The CSV has one row per controller sample: time, target, shaped target, true and measured height, error, P, I, D, feedforward, hover bias, requested and limited command, delivered thrust, load and saturation flag. The JSON holds the full configuration and recorded events, so the run is reproducible.'));
+        h('button.btn', { type: 'button', onclick: () => { this.app.progress.set('lab', { preset: this.preset.id, cfg: this.fv.currentCfg() }); this.app.toast('حُفظ إعداد المختبر في هذا المتصفح'); } }, '💾 احفظ إعداد المختبر'),
+        h('button.btn', { type: 'button', onclick: () => { this.app.progress.set('lab', null); this.load(PRESETS[0]); this.presetSel.value = PRESETS[0].id; } }, 'انسَ الإعداد المحفوظ'),
+        h('button.btn', { type: 'button', disabled: !s.lastRun, onclick: () => this.fv.exportCSV() }, '⤓ آخر طيرة: CSV مع الإعدادات'),
+        h('button.btn', { type: 'button', onclick: () => download('canyon-courier-lab-config.json', JSON.stringify({ cfg: this.fv.currentCfg() }, null, 2), 'application/json') }, '⤓ الإعدادات وحدها (JSON)')),
+      h('label.small', {}, 'حمّل إعدادات من ملف JSON: ', file),
+      h('p.small', {}, 'في ملف CSV صفٌّ لكل عيّنة من عيّنات المتحكم: الزمن، والهدف، والهدف المُشكَّل، والارتفاع الحقيقي والمقيس، والخطأ، و$P$ و$I$ و$D$، والتغذية الأمامية، ودفع التحويم، والأمر المطلوب والأمر بعد الحد، والدفع الواصل، والحِمل، وعلامة التشبع. وفي ملف JSON الإعدادات كلها والأحداث المسجَّلة، فتُعاد الطيرة كما وقعت.'));
   }
 
   unmount() { clearTimeout(this.at); this.headRO?.disconnect(); this.fv.destroy(); this.root.remove(); }

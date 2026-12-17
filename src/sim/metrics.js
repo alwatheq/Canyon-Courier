@@ -2,16 +2,16 @@
 // the game shows these definitions to the player next to the number.
 
 export const METRIC_DEFS = {
-  rise: '10–90 % rise time: time from 10 % to 90 % of the target change, measured on true height.',
-  overshoot: 'Overshoot: how far the peak passes the new target, as % of the target change.',
-  peak: 'Peak: highest true height reached after launch.',
-  settle: 'Settling time: the last time the trace enters the stated band and then stays inside it; it must stay inside for the whole observation window, or it is reported as “never settled”.',
-  finalError: 'Final-window error: mean of (target − true height) over the last window. Positive = below the target.',
-  iae: 'Integrated absolute error: ∫|target − true height| dt over the stated interval.',
-  sat: 'Saturation duration: total time the requested command lay outside the actuator limits.',
-  tv: 'Total command variation: Σ|u[k] − u[k−1]|, a measure of how much the motor is worked.',
-  hold: 'Hold: true height stays within the band of the target for the stated duration, finishing by the deadline.',
-  peakAccel: 'Peak acceleration: largest |y″| felt by the vial.',
+  rise: 'زمن الصعود 10–90 %: الزمن من بلوغ 10 % من تغيّر الهدف إلى بلوغ 90 % منه، مقيسًا على الارتفاع الحقيقي.',
+  overshoot: 'التجاوز: كم تتخطى القمة الهدفَ الجديد، نسبةً مئوية من تغيّر الهدف.',
+  peak: 'القمة: أعلى ارتفاع حقيقي بعد الإقلاع.',
+  settle: 'زمن الاستقرار: آخر دخول للمنحنى إلى النطاق المذكور ثم بقاؤه فيه. يجب أن يبقى فيه نافذة المراقبة كلها، وإلا قيل «لم يستقر».',
+  finalError: 'الخطأ في النافذة الأخيرة: متوسط (الهدف − الارتفاع الحقيقي) في النافذة الأخيرة. الموجب يعني تحت الهدف.',
+  iae: 'تكامل الخطأ المطلق IAE: ∫|الهدف − الارتفاع الحقيقي| dt على المدة المذكورة.',
+  sat: 'زمن التشبع: مجموع الزمن الذي خرج فيه الأمر المطلوب عن حدود المشغّل.',
+  tv: 'التغيّر الكلي للأمر: Σ|u[k] − u[k−1]|، مقياس لمقدار ما يُجهَد المحرك.',
+  hold: 'الإمساك: يبقى الارتفاع الحقيقي في نطاق الهدف المدة المذكورة، وينتهي قبل المهلة.',
+  peakAccel: 'أقصى تسارع: أكبر |ÿ| تحسّه القارورة.',
 };
 
 const lerp = (a, b, f) => a + (b - a) * f;

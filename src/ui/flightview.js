@@ -19,7 +19,7 @@ export class FlightView {
     this.session = new FlightSession({
       onChange: (why) => { this.dirty = true; this.emit('change', why); if (why === 'launch' || why === 'pause' || why === 'done' || why === 'freeze' || why === 'load' || why === 'branch') this.updateTransport(); },
       onDone: (run) => { this.emit('done', run); this.scopeShow(); },
-      onFreeze: (k) => { this.emit('freeze', k); announce('Paused at the moment in question.'); },
+      onFreeze: (k) => { this.emit('freeze', k); announce('توقّفت الطيرة عند اللحظة المسؤول عنها.'); },
     });
     this.build();
     this.pending = [];       // parameter changes made while paused (for branching)
@@ -42,13 +42,13 @@ export class FlightView {
 
   build() {
     const r = this.root; clear(r); r.classList.add('fv');
-    this.canvas = h('canvas.world', { role: 'img', 'aria-label': 'Canyon flight view' });
+    this.canvas = h('canvas.world', { role: 'img', 'aria-label': 'مشهد الطيران في الوادي' });
     this.badge = h('div.mode-badge', { 'aria-live': 'polite' });
     this.statusEl = h('div.stage-status', { 'aria-live': 'polite' });
     this.hotLayer = h('div.hot-layer');
     this.manualPad = h('div.manual-pad', { hidden: true },
-      this.upBtn = h('button.btn.manual-btn', { type: 'button', 'aria-label': 'Thrust up (hold)' }, '▲', h('small', {}, 'more thrust')),
-      this.downBtn = h('button.btn.manual-btn', { type: 'button', 'aria-label': 'Thrust down (hold)' }, '▼', h('small', {}, 'less thrust')));
+      this.upBtn = h('button.btn.manual-btn', { type: 'button', 'aria-label': 'زد الدفع (اضغط مطوّلًا)' }, '▲', h('small', {}, 'دفع أكثر')),
+      this.downBtn = h('button.btn.manual-btn', { type: 'button', 'aria-label': 'أنقص الدفع (اضغط مطوّلًا)' }, '▼', h('small', {}, 'دفع أقل')));
     for (const [b, d] of [[this.upBtn, 1], [this.downBtn, -1]]) {
       const press = (e) => { e.preventDefault(); this.manualDir = d; this.applyManual(); if (this.session.status === 'ready') this.launch(); };
       const release = () => { this.manualDir = 0; this.applyManual(); };
@@ -59,13 +59,13 @@ export class FlightView {
     this.stage = h('div.stage', {}, this.canvas, this.badge, this.statusEl, this.hotLayer, this.manualPad);
 
     // transport
-    this.launchBtn = h('button.btn.launch', { type: 'button', onclick: () => this.launch() }, 'Launch');
-    this.retryBtn = h('button.btn', { type: 'button', onclick: () => this.retry(), title: 'Retry the same conditions (R)' }, '↺ Retry');
-    this.stepBtn = h('button.btn', { type: 'button', onclick: () => this.session.stepOnce(), title: 'Advance one controller sample (.)' }, '⏭ Step');
-    this.skipBtn = h('button.btn', { type: 'button', onclick: () => this.session.completeNow(), title: 'Finish the flight instantly' }, 'Skip ⏩');
-    this.speedSel = h('select.speed', { 'aria-label': 'Playback speed', onchange: () => this.session.setSpeed(Number(this.speedSel.value)) },
+    this.launchBtn = h('button.btn.launch', { type: 'button', onclick: () => this.launch() }, 'أقلِع');
+    this.retryBtn = h('button.btn', { type: 'button', onclick: () => this.retry(), title: 'أعِد الطيرة بالظروف نفسها (R)' }, '↺ أعِد');
+    this.stepBtn = h('button.btn', { type: 'button', onclick: () => this.session.stepOnce(), title: 'تقدّم عيّنةً واحدة من عيّنات المتحكم (.)' }, '⏭ خطوة');
+    this.skipBtn = h('button.btn', { type: 'button', onclick: () => this.session.completeNow(), title: 'أتمَّ الطيرة في الحال' }, 'إلى النهاية ⏪');
+    this.speedSel = h('select.speed', { 'aria-label': 'سرعة العرض', onchange: () => this.session.setSpeed(Number(this.speedSel.value)) },
       SPEEDS.map((s) => h('option', { value: s, selected: s === 1 }, `${s}×`)));
-    this.transport = h('div.transport', {}, this.launchBtn, this.retryBtn, this.stepBtn, this.skipBtn, h('label.speedlab', {}, 'Speed ', this.speedSel));
+    this.transport = h('div.transport', {}, this.launchBtn, this.retryBtn, this.stepBtn, this.skipBtn, h('label.speedlab', {}, 'السرعة ', this.speedSel));
 
     // scope
     this.scopeBox = h('div.scope');
@@ -73,13 +73,13 @@ export class FlightView {
       onScrub: (t) => { if (!this.session.canScrub) return; const lg = this.session.log; const i = Math.max(0, Math.min(lg.length - 1, Math.round(t / this.session.sim.h))); this.session.scrub(i); },
       onSelect: (sel) => this.emit('change', { select: sel }),
     });
-    this.branchBtn = h('button.btn.small', { type: 'button', onclick: () => this.branch(), disabled: true, title: 'Restore everything at the cursor and continue with your pending change' }, '⑂ Branch from here');
-    this.restartBtn = h('button.btn.small', { type: 'button', onclick: () => this.retry(), title: 'A fresh run from launch with the current tune' }, '⟲ Restart from launch');
-    this.freshBtn = h('button.btn.small', { type: 'button', onclick: () => { this.session.freshWeather(); this.weatherNote('Fresh weather: new gusts and noise. Not a fair comparison with the ghost.'); } }, '☁ Fresh weather');
+    this.branchBtn = h('button.btn.small', { type: 'button', onclick: () => this.branch(), disabled: true, title: 'ارجع إلى حال المنظومة عند المؤشر وتابع بالتغيير الذي اخترتَه' }, '⑂ تفرَّع من هنا');
+    this.restartBtn = h('button.btn.small', { type: 'button', onclick: () => this.retry(), title: 'طيرة جديدة من الإقلاع بالضبط الحالي' }, '⟲ من الإقلاع');
+    this.freshBtn = h('button.btn.small', { type: 'button', onclick: () => { this.session.freshWeather(); this.weatherNote('طقس جديد: هبّات وضجيج غير ما سبق، فالمقارنة بالطيرة السابقة لم تعد عادلة.'); } }, '☁ طقس جديد');
     this.ghostChk = h('input', { type: 'checkbox', checked: true, onchange: () => { this.dirty = true; } });
     this.exportBtn = h('button.btn.small', { type: 'button', onclick: () => this.exportCSV() }, '⤓ CSV');
-    this.scopeToggle = h('button.btn.small.scope-toggle', { type: 'button', 'aria-expanded': 'true', onclick: () => this.toggleScope() }, 'Scope ▾');
-    this.scopeTools = h('div.scope-tools', {}, this.scopeToggle, this.branchBtn, this.restartBtn, this.freshBtn, h('label.chk', {}, this.ghostChk, ' ghost'), this.exportBtn);
+    this.scopeToggle = h('button.btn.small.scope-toggle', { type: 'button', 'aria-expanded': 'true', onclick: () => this.toggleScope() }, 'الراسم ▾');
+    this.scopeTools = h('div.scope-tools', {}, this.scopeToggle, this.branchBtn, this.restartBtn, this.freshBtn, h('label.chk', {}, this.ghostChk, ' الطيرة السابقة'), this.exportBtn);
     this.scopeWrap = h('div.scope-wrap', {}, this.scopeTools, this.scopeBox);
 
     this.paramBox = h('div.params');
@@ -121,8 +121,8 @@ export class FlightView {
     this.emit('param', c);
     if (c.reset || c.undo && st !== 'flying') { if (st === 'ready') this.session.load(this.currentCfg(), { freeze: this.o.freeze, label: this.o.label }); this.pending = []; this.updateTransport(); return; }
     if (st === 'flying' && c.path) {
-      this.session.live({ type: 'param', path: c.path, value: c.value, label: `${c.label} (in-flight switch)`, kind: 'switch' });
-      announce(`${c.label} switched in flight`);
+      this.session.live({ type: 'param', path: c.path, value: c.value, label: `${c.label} (تبديل أثناء الطيران)`, kind: 'switch' });
+      announce(`بُدِّل ${c.label} أثناء الطيران`);
     } else if (st === 'ready') {
       this.session.load(this.currentCfg(), { freeze: this.o.freeze, label: this.o.label });
     } else if (c.path) {
@@ -155,11 +155,11 @@ export class FlightView {
   branch() {
     if (!this.pending.length) return;
     const k = this.session.viewIndex;
-    const changes = this.pending.map((p) => ({ ...p, label: `${p.label} (branch)` }));
+    const changes = this.pending.map((p) => ({ ...p, label: `${p.label} (تفرّع)` }));
     this.session.cfg = this.session.cfg;   // past replays with the original config
     this.session.branchFrom(k, changes, 'branch');
     this.pending = [];
-    this.weatherNote(`Branched at ${fmt(k * this.session.sim.h, 2)} s: same state, same weather, one change.`);
+    this.weatherNote(`تفرّعتَ عند ${fmt(k * this.session.sim.h, 2)} s: الحال نفسها والطقس نفسه، وتغيير واحد.`);
     this.updateTransport();
   }
 
@@ -167,14 +167,14 @@ export class FlightView {
 
   updateTransport() {
     const st = this.session.status;
-    const label = { ready: 'Launch', flying: 'Pause', paused: 'Resume', frozen: 'Resume', done: this.pending.length ? 'Launch new tune' : 'Fly again', empty: 'Launch' }[st] || 'Launch';
+    const label = { ready: 'أقلِع', flying: 'توقّف', paused: 'تابِع', frozen: 'تابِع', done: this.pending.length ? 'أقلِع بالضبط الجديد' : 'طِر مرة أخرى', empty: 'أقلِع' }[st] || 'أقلِع';
     this.launchBtn.textContent = `${st === 'flying' ? '❚❚' : '▶'} ${label}`;
-    this.launchBtn.setAttribute('aria-label', `${label} (Space)`);
+    this.launchBtn.setAttribute('aria-label', `${label} (مفتاح المسافة)`);
     this.branchBtn.disabled = !(this.session.canScrub && this.pending.length);
-    this.branchBtn.textContent = this.pending.length ? `⑂ Branch here with ${this.pending.map((p) => p.label).join(', ')}` : '⑂ Branch from here';
+    this.branchBtn.textContent = this.pending.length ? `⑂ تفرَّع هنا مع: ${this.pending.map((p) => p.label).join('، ')}` : '⑂ تفرَّع من هنا';
     const cfg = this.session.cfg;
     const auto = cfg?.ctrl?.mode !== 'manual';
-    this.badge.textContent = auto ? 'AUTOPILOT' : 'MANUAL';
+    this.badge.textContent = auto ? 'الطيار الآلي' : 'يدوي';
     this.badge.className = `mode-badge ${auto ? 'auto' : 'manual'}`;
     this.stepBtn.disabled = st === 'done' || st === 'flying';
   }
@@ -183,7 +183,7 @@ export class FlightView {
     const open = force ?? this.scopeWrap.classList.contains('collapsed');
     this.scopeWrap.classList.toggle('collapsed', !open);
     this.scopeToggle.setAttribute('aria-expanded', String(open));
-    this.scopeToggle.textContent = open ? 'Scope ▾' : 'Scope ▸';
+    this.scopeToggle.textContent = open ? 'الراسم ▾' : 'الراسم ◂';
     this.dirty = true;
   }
   scopeShow() { if (this.o?.autoOpenScope !== false) this.toggleScope(true); }
@@ -201,14 +201,14 @@ export class FlightView {
     if (document.querySelector('dialog[open]')) return;
     const onControl = tag === 'button' || (tag === 'input');
     if (e.key === ' ' && !onControl) { e.preventDefault(); this.launch(); }
-    else if ((e.key === 'r' || e.key === 'R') && !e.repeat) { this.retry(); }
+    else if (e.code === 'KeyR' && !e.repeat) { this.retry(); }
     else if (e.key === '.') { this.session.stepOnce(); }
-    else if (this.manual && (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') && !(tag === 'input')) { e.preventDefault(); if (this.manualDir !== 1) { this.manualDir = 1; this.applyManual(); if (this.session.status === 'ready') this.launch(); } }
-    else if (this.manual && (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') && !(tag === 'input')) { e.preventDefault(); if (this.manualDir !== -1) { this.manualDir = -1; this.applyManual(); if (this.session.status === 'ready') this.launch(); } }
+    else if (this.manual && (e.key === 'ArrowUp' || e.code === 'KeyW') && !(tag === 'input')) { e.preventDefault(); if (this.manualDir !== 1) { this.manualDir = 1; this.applyManual(); if (this.session.status === 'ready') this.launch(); } }
+    else if (this.manual && (e.key === 'ArrowDown' || e.code === 'KeyS') && !(tag === 'input')) { e.preventDefault(); if (this.manualDir !== -1) { this.manualDir = -1; this.applyManual(); if (this.session.status === 'ready') this.launch(); } }
   }
   keyup(e) {
     if (!this.manual) return;
-    if (['ArrowUp', 'ArrowDown', 'w', 'W', 's', 'S'].includes(e.key)) { this.manualDir = 0; this.applyManual(); }
+    if (['ArrowUp', 'ArrowDown'].includes(e.key) || ['KeyW', 'KeyS'].includes(e.code)) { this.manualDir = 0; this.applyManual(); }
   }
 
   // ---- render loop --------------------------------------------------------------------------
@@ -279,7 +279,7 @@ export class FlightView {
     if (!this.hot) return;
     for (const z of this.world.hot) {
       if (!this.hot.ids.includes(z.id)) continue;
-      const b = h('button.hot', { type: 'button', style: { left: `${z.x}px`, top: `${z.y}px`, width: `${Math.max(36, z.w)}px`, height: `${Math.max(36, z.h)}px` }, 'aria-label': `Point to the ${z.label}` }, h('span', {}, z.label));
+      const b = h('button.hot', { type: 'button', style: { left: `${z.x}px`, top: `${z.y}px`, width: `${Math.max(36, z.w)}px`, height: `${Math.max(36, z.h)}px` }, 'aria-label': `أشِر إلى ${z.label}` }, h('span', {}, z.label));
       b.addEventListener('click', () => this.hot.onPick(z.id));
       this.hotLayer.append(b);
     }

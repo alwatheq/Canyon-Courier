@@ -20,16 +20,16 @@ export function archCheck(run) {
   const pk = M.peak(run.log).y;
   const hd = M.hold(run.log, 2, ARCH1.band, ARCH1.hold, ARCH1.deadline);
   const hit = pk >= ARCH1.ceiling;
-  const marks = hd.ok ? [{ t: hd.start, label: `hold starts ${hd.start.toFixed(2)} s`, kind: 'hold' }] : [];
-  if (hit) { const h = run.log.find((p) => p.y >= ARCH1.ceiling); marks.push({ t: h.t, label: 'arch strike', kind: 'coach' }); }
+  const marks = hd.ok ? [{ t: hd.start, label: `يبدأ الثبات ${hd.start.toFixed(2)} s`, kind: 'hold' }] : [];
+  if (hit) { const h = run.log.find((p) => p.y >= ARCH1.ceiling); marks.push({ t: h.t, label: 'اصطدام بالقوس', kind: 'coach' }); }
   let msg;
-  if (hit) msg = `Peak ${pk.toFixed(3)} m: Kestrel struck the 2.20 m arch.`;
-  else if (!hd.ok) msg = `Cleared the arch (peak ${pk.toFixed(3)} m) but never held within 10 cm for a full second by 3 s.`;
-  else msg = `Peak ${pk.toFixed(3)} m, held within 10 cm from ${hd.start.toFixed(2)} s to ${hd.end.toFixed(2)} s.`;
+  if (hit) msg = `القمة ${pk.toFixed(3)} m: اصطدم العوسق بالقوس عند 2.20 m.`;
+  else if (!hd.ok) msg = `نجا من القوس (القمة ${pk.toFixed(3)} m)، ولم يثبت في حدود 10 cm ثانيةً كاملة قبل 3 s.`;
+  else msg = `القمة ${pk.toFixed(3)} m، وثبت في حدود 10 cm من ${hd.start.toFixed(2)} s إلى ${hd.end.toFixed(2)} s.`;
   return { ok: !hit && hd.ok, msg, marks, holdOk: hd.ok, peak: pk, hold: hd };
 }
 
-export const fmtN = (v, d = 2) => (v === null || v === undefined || !Number.isFinite(v) ? '—' : v.toFixed(d).replace('-', '−'));
-export const sgnN = (v, d = 2) => (v > 0 ? '+' : '') + fmtN(v, d);
+export const fmtN = (v, d = 2) => (v === null || v === undefined || !Number.isFinite(v) ? '—' : v.toFixed(d).replace('-', '\u200E−'));
+export const sgnN = (v, d = 2) => (v > 0 ? '\u200E+' : '') + fmtN(v, d);
 export const flyNow = simFly;
 export { M };

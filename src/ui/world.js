@@ -138,8 +138,8 @@ export class World {
     if (sc.deadline != null) {
       const dx = X(sc.deadline); g.setLineDash([6, 6]); g.strokeStyle = 'rgba(255,210,122,0.8)'; g.lineWidth = 1.5;
       g.beginPath(); g.moveTo(dx, T); g.lineTo(dx, B); g.stroke(); g.setLineDash([]);
-      g.fillStyle = PAL.target; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.font = '12px system-ui, sans-serif';
-      g.fillText(`deadline ${fmt(sc.deadline, 1)} s`, dx + 4, B - 4);
+      g.fillStyle = PAL.target; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.font = '12px "IBM Plex Sans Arabic", system-ui, sans-serif';
+      g.fillText(`المهلة ${fmt(sc.deadline, 1)} s`, dx + 4, B - 4);
     }
 
     // Weather: streamers for wind, rain for sensor noise
@@ -151,7 +151,7 @@ export class World {
     if (view.log.length > 1) this.trail(view.log, X, Y, PAL.actual, 1, [], view.idx, view.trailAll);
 
     // Marks: in-flight switches, hold start, freeze point
-    g.font = '11px system-ui, sans-serif'; g.textBaseline = 'bottom';
+    g.font = '11px "IBM Plex Sans Arabic", system-ui, sans-serif'; g.textBaseline = 'bottom';
     for (const m of view.marks || []) {
       const mx = X(m.t); g.strokeStyle = m.kind === 'hold' ? PAL.ok : 'rgba(255,255,255,0.55)'; g.setLineDash([3, 4]); g.lineWidth = 1.2;
       g.beginPath(); g.moveTo(mx, T + 14); g.lineTo(mx, B); g.stroke(); g.setLineDash([]);
@@ -166,8 +166,8 @@ export class World {
     if (view.showMeasured) {
       const ym = Y(s.ym);
       g.strokeStyle = PAL.measured; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 22, ym); g.lineTo(x + 38, ym); g.stroke();
-      g.fillStyle = PAL.measured; g.font = '11px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
-      g.fillText(`reads ${fmt(s.ym, 2)}`, x + 41, ym);
+      g.fillStyle = PAL.measured; g.font = '11px "IBM Plex Sans Arabic", system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText(`القراءة ${fmt(s.ym, 2)}`, x + 41, ym);
     }
 
     // Instruments anchored to the drone
@@ -176,7 +176,7 @@ export class World {
       else this.kestrel(x, y, s, view, now);
       if (view.showGap !== false && sc.band !== false) this.gapArrow(x, y, Y(tgt), tgt - s.ym, view);
       if (view.showSpeed !== false) this.speedArrow(x, y, s.v, view);
-    } else if (view.plant === 'thermal') this.thermalBead(x, y, s, view, B);
+    } else if (view.plant === 'thermal' || view.plant === 'process') this.thermalBead(x, y, s, view, B);
 
     if (view.gauge !== false) this.gauge(R + 12, T + 6, B - 6, s, view);
     if (sc.keeper !== false && !narrow) this.keeper(R - 12, Y(sc.keeperY ?? (sc.band?.r ?? yMax * 0.7)), view.mood || 'idle', now, view.still);
@@ -235,8 +235,8 @@ export class World {
     glow.addColorStop(0, 'rgba(255,210,120,0.9)'); glow.addColorStop(1, 'rgba(255,210,120,0)');
     g.fillStyle = glow; g.fillRect(R - 45, wy - 46, 92, 92);
     g.fillStyle = PAL.lantern; g.fillRect(R + 1, wy - 12, 8, 24);
-    g.font = '12px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'bottom';
-    const tl = view.targetLabel ?? `target ${fmt(r1, 2)} ${view.units?.y ?? 'm'}`, tx0 = L + 8, tw = g.measureText(tl).width, ty = Y(r1 - half) + 17;
+    g.font = '12px "IBM Plex Sans Arabic", system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'bottom';
+    const tl = view.targetLabel ?? `الهدف ${fmt(r1, 2)} ${view.units?.y ?? 'm'}`, tx0 = L + 8, tw = g.measureText(tl).width, ty = Y(r1 - half) + 17;
     g.fillStyle = 'rgba(20,12,10,0.55)'; g.fillRect(tx0 - 3, ty - 14, tw + 6, 15);
     g.fillStyle = PAL.target; g.fillText(tl, tx0, ty);
     void s;
@@ -255,8 +255,8 @@ export class World {
     g.restore();
     g.strokeStyle = a.hit ? PAL.danger : 'rgba(255,230,200,0.9)'; g.lineWidth = 2; g.setLineDash([2, 3]);
     g.beginPath(); g.moveTo(x0, yb); g.lineTo(x1, yb); g.stroke(); g.setLineDash([]);
-    g.fillStyle = PAL.ink; g.font = '12px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'bottom';
-    g.fillText(a.label ?? `arch ${fmt(a.y, 2)} m`, x0 + 8, yb - 4);
+    g.fillStyle = PAL.ink; g.font = '12px "IBM Plex Sans Arabic", system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'bottom';
+    g.fillText(a.label ?? `القوس ${fmt(a.y, 2)} m`, x0 + 8, yb - 4);
     void view;
   }
 
@@ -287,8 +287,8 @@ export class World {
       g.stroke();
     }
     if (Math.abs(load) > 0.05) {
-      g.fillStyle = PAL.ink; g.font = '11px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top';
-      g.fillText(load > 0 ? `downdraft ${fmt(load, 1)} N` : `updraft ${fmt(-load, 1)} N`, L + 6, T + 34);
+      g.fillStyle = PAL.ink; g.font = '11px "IBM Plex Sans Arabic", system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top';
+      g.fillText(view.plant === 'thermal' ? (load > 0 ? `ريح باردة تسرق ${fmt(load, 1)} W` : `دفء يضيف ${fmt(-load, 1)} W`) : view.plant === 'process' ? `اضطراب الحِمل ${fmt(load, 2)}` : load > 0 ? `ريح هابطة ${fmt(load, 1)} N` : `ريح صاعدة ${fmt(-load, 1)} N`, L + 6, T + 34);
       if (!view.still) {
         g.strokeStyle = 'rgba(255,240,220,0.35)'; g.lineWidth = 1.2;
         for (let i = 0; i < 18; i++) {
@@ -352,7 +352,7 @@ export class World {
       g.strokeStyle = '#f6ead8';
     }
     g.restore();
-    this.hot.push({ id: 'drone', x: x - 28, y: y - 16, w: 56, h: 40, label: 'Kestrel' });
+    this.hot.push({ id: 'drone', x: x - 28, y: y - 16, w: 56, h: 40, label: 'العوسق' });
   }
 
   winch(x, y, s, T) {
@@ -361,7 +361,7 @@ export class World {
     g.fillStyle = '#5a3b24'; g.fillRect(x - 6, T - 4, 12, 6);
     g.fillStyle = '#8a5a34'; g.strokeStyle = '#f6ead8'; g.lineWidth = 1.2; g.fillRect(x - 14, y - 12, 28, 22); g.strokeRect(x - 14, y - 12, 28, 22);
     g.beginPath(); g.moveTo(x - 14, y - 12); g.lineTo(x + 14, y + 10); g.moveTo(x + 14, y - 12); g.lineTo(x - 14, y + 10); g.stroke();
-    this.hot.push({ id: 'drone', x: x - 16, y: y - 14, w: 32, h: 26, label: 'crate' });
+    this.hot.push({ id: 'drone', x: x - 16, y: y - 14, w: 32, h: 26, label: 'الصندوق' });
     void s;
   }
 
@@ -376,22 +376,22 @@ export class World {
     g.fillStyle = '#3d4a52'; g.strokeStyle = '#f6ead8'; g.lineWidth = 1.2; g.fillRect(x - 18, B - 22, 36, 20); g.strokeRect(x - 18, B - 22, 36, 20);
     g.fillStyle = `rgba(255,${150 - 60 * heat},70,${0.3 + 0.7 * heat})`; g.fillRect(x - 14, B - 6, 28, 3);
     g.fillStyle = '#5fd8ff'; g.fillRect(x - 3, B - 18, 6, 9);
-    this.hot.push({ id: 'drone', x: x - 18, y: y - 10, w: 36, h: 20, label: 'case temperature' });
+    this.hot.push({ id: 'drone', x: x - 18, y: y - 10, w: 36, h: 20, label: 'حرارة الصندوق' });
   }
 
   gapArrow(x, y, yt, gap, view) {
     const g = this.g;
-    if (Math.abs(yt - y) < 3) { g.fillStyle = PAL.target; g.font = 'bold 12px system-ui, sans-serif'; g.textAlign = 'left'; g.fillText(`gap ${sgn(gap, 2)} ${view.units?.y ?? 'm'}`, Math.max(58, x - 70), y + 30); return; }
+    if (Math.abs(yt - y) < 3) { g.fillStyle = PAL.target; g.font = 'bold 12px "IBM Plex Sans Arabic", system-ui, sans-serif'; g.textAlign = 'left'; g.fillText(`الفجوة ${sgn(gap, 2)} ${view.units?.y ?? 'm'}`, Math.max(58, x - 70), y + 30); return; }
     const gx = x - 34;
     g.strokeStyle = PAL.target; g.fillStyle = PAL.target; g.lineWidth = 2.5;
     g.beginPath(); g.moveTo(gx, y); g.lineTo(gx, yt); g.stroke();
     const dir = yt < y ? -1 : 1;
     g.beginPath(); g.moveTo(gx, yt); g.lineTo(gx - 5, yt - 8 * dir); g.lineTo(gx + 5, yt - 8 * dir); g.closePath(); g.fill();
-    g.font = 'bold 12px system-ui, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
-    const txt = `gap ${sgn(gap, 2)}`, tw = g.measureText(txt).width;
+    g.font = 'bold 12px "IBM Plex Sans Arabic", system-ui, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
+    const txt = `الفجوة ${sgn(gap, 2)}`, tw = g.measureText(txt).width;
     if (gx - 6 - tw < 60) { g.textAlign = 'left'; g.fillText(txt, Math.max(gx + 8, 58), (y + yt) / 2); }   // no room left of the arrow: clear the height ruler
     else g.fillText(txt, gx - 6, (y + yt) / 2);
-    this.hot.push({ id: 'gap', x: gx - 70, y: Math.min(y, yt) - 4, w: 76, h: Math.abs(yt - y) + 8, label: 'gap arrow' });
+    this.hot.push({ id: 'gap', x: gx - 70, y: Math.min(y, yt) - 4, w: 76, h: Math.abs(yt - y) + 8, label: 'سهم الفجوة' });
   }
 
   speedArrow(x, y, v, view) {
@@ -404,9 +404,9 @@ export class World {
       const dir = len > 0 ? -1 : 1;
       g.beginPath(); g.moveTo(sx, y - len); g.lineTo(sx - 6, y - len - 9 * dir); g.lineTo(sx + 6, y - len - 9 * dir); g.closePath(); g.fill();
     } else { g.beginPath(); g.arc(sx, y, 3, 0, Math.PI * 2); g.fill(); }
-    g.font = '12px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.font = '12px "IBM Plex Sans Arabic", system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
     g.fillText(`v ${sgn(v, 2)} ${view.plant === 'winch' ? 'm/s' : 'm/s'}`, sx + 8, y - len / 2);
-    this.hot.push({ id: 'speed', x: sx - 10, y: Math.min(y, y - len) - 10, w: 84, h: Math.abs(len) + 20, label: 'speed arrow' });
+    this.hot.push({ id: 'speed', x: sx - 10, y: Math.min(y, y - len) - 10, w: 84, h: Math.abs(len) + 20, label: 'سهم السرعة' });
   }
 
   // Thrust gauge: delivered fill, limited command marker, requested marker (pinned if beyond limits)
@@ -423,11 +423,11 @@ export class World {
     tri(Yg(s.u), true, PAL.ink, true);
     const pinned = s.uRaw > uMax ? 'high' : s.uRaw < uMin ? 'low' : null;
     tri(pinned === 'high' ? top : pinned === 'low' ? bot : Yg(s.uRaw), false, pinned ? PAL.danger : PAL.target, false);
-    g.font = '10px system-ui, sans-serif'; g.fillStyle = PAL.ink; g.textAlign = 'center'; g.textBaseline = 'top';
+    g.font = '10px "IBM Plex Sans Arabic", system-ui, sans-serif'; g.fillStyle = PAL.ink; g.textAlign = 'center'; g.textBaseline = 'top';
     g.fillText(`${fmt(uMax, 0)} ${view.units?.u ?? 'N'}`, x + 12, bot + 6);
-    g.fillText(view.plant === 'winch' ? 'torque' : view.plant === 'thermal' ? 'heater' : 'thrust', x + 12, bot + 16);
-    if (pinned) { g.fillStyle = PAL.danger; g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = 'bold 11px system-ui, sans-serif'; g.fillText(`asks ${fmt(s.uRaw, 1)}`, x - 4, pinned === 'high' ? top + 8 : bot - 8); }
-    this.hot.push({ id: 'gauge', x: x - 2, y: top - 4, w: 30, h: bot - top + 8, label: view.plant === 'winch' ? 'torque gauge' : view.plant === 'thermal' ? 'heater gauge' : 'thrust gauge' });
+    g.fillText(view.plant === 'winch' ? 'العزم' : view.plant === 'thermal' ? 'المسخّن' : view.plant === 'process' ? 'الصمام' : 'الدفع', x + 12, bot + 16);
+    if (pinned) { g.fillStyle = PAL.danger; g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = 'bold 11px "IBM Plex Sans Arabic", system-ui, sans-serif'; g.fillText(`يطلب ${fmt(s.uRaw, 1)}`, x - 4, pinned === 'high' ? top + 8 : bot - 8); }
+    this.hot.push({ id: 'gauge', x: x - 2, y: top - 4, w: 30, h: bot - top + 8, label: view.plant === 'winch' ? 'مقياس العزم' : view.plant === 'thermal' ? 'مقياس المسخّن' : 'مقياس الدفع' });
   }
 
   keeper(x, y, mood, now, still) {
@@ -447,6 +447,6 @@ export class World {
     gl.addColorStop(0, 'rgba(255,207,107,0.85)'); gl.addColorStop(1, 'rgba(255,207,107,0)');
     g.fillStyle = gl; g.fillRect(lx - glowR, ly + 4 - glowR, glowR * 2, glowR * 2);
     g.fillStyle = mood === 'wince' ? '#7a5a3a' : PAL.lantern; g.fillRect(lx - 2.5, ly + 1, 5, 7);
-    this.hot.push({ id: 'keeper', x: x - 20, y: y - 10, w: 34, h: 40, label: 'lantern keeper' });
+    this.hot.push({ id: 'keeper', x: x - 20, y: y - 10, w: 34, h: 40, label: 'صاحب القنديل' });
   }
 }

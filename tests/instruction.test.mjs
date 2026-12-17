@@ -21,18 +21,18 @@ test('changing one input (Kd 0 → 2) changes the flight, the Bode/margin number
   assert.ok(margins('drone', p, B.ctrl).pm > margins('drone', p, A.ctrl).pm + 20, 'phase margin rises');
   const i = 50;   // t = 0.5 s, climbing
   const wa = workedSample(A, la, i), wb = workedSample(B, lb, i);
-  assert.ok(wa.some((l) => l.k === 'D' && /Kd = 0/.test(l.text)));
-  const dLine = wb.find((l) => l.k === 'D' && /^D = −Kd/.test(l.text));
+  assert.ok(wa.some((l) => l.k === 'D' && /K_d = 0/.test(l.tex)));
+  const dLine = wb.find((l) => l.k === 'D' && /^D = -K_d/.test(l.tex));
   assert.ok(dLine, 'worked sample shows the D arithmetic');
-  const n = nums(dLine.text);
-  assert.ok(Math.abs(Math.abs(n[0]) - 2) < 1e-9 && Math.abs(n.at(-1) - lb[i].D) < 1e-3, `D line ${dLine.text} vs log D ${lb[i].D}`);
+  const n = nums(dLine.tex.replace(/K_d/g, ''));
+  assert.ok(Math.abs(Math.abs(n[0]) - 2) < 1e-9 && Math.abs(n.at(-1) - lb[i].D) < 1e-3, `D line ${dLine.tex} vs log D ${lb[i].D}`);
   // Sum line equals the logged uRaw, and hover + P + I + D = uRaw in the log at every sample.
   for (const s of lb) assert.ok(Math.abs(s.hover + s.ff + s.P + s.I + s.D - s.uRaw) < 1e-9);
-  const sum = wb.find((l) => l.k === 'u' && /^uRaw/.test(l.text));
-  assert.ok(Math.abs(nums(sum.text).at(-1) - lb[i].uRaw) < 1e-3);
+  const sum = wb.find((l) => l.k === 'u' && /^u_\{raw\}/.test(l.tex));
+  assert.ok(Math.abs(nums(sum.tex.replace(/\\mathrm\{[^}]*\}/g, '')).at(-1) - lb[i].uRaw) < 1e-3);
   // The coach's top finding is about the overshoot for Kd 0 and not for Kd 2.
   const ca = coach({ log: la, cfg: fly(A).cfg }, { r1: 2, ceiling: 2.2 }).top, cb = coach({ log: lb, cfg: fly(B).cfg }, { r1: 2, ceiling: 2.2 }).top;
-  assert.ok(ca && /2\.99|overshoot|arch|peak/i.test(ca.text), `Kd 0 finding: ${ca?.text}`);
+  assert.ok(ca && /2\.99|القمة|القوس/.test(ca.text), `Kd 0 finding: ${ca?.text}`);
   assert.ok(!cb || cb.id !== ca.id, `Kd 2 finding differs: ${cb?.id}`);
 });
 

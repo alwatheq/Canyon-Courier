@@ -9,8 +9,8 @@ export const PLANTS = {
   // Kestrel: m·y'' = F − m·g − b·y' − L,  τ·F' = u − F.  (The brief's reference model.)
   drone: {
     id: 'drone',
-    label: 'Kestrel courier drone',
-    y: { name: 'height', unit: 'm' }, u: { name: 'thrust', unit: 'N' }, load: { unit: 'N' },
+    label: 'العوسق، طائرة الساعي',
+    y: { name: 'الارتفاع', unit: 'm' }, u: { name: 'الدفع', unit: 'N' }, load: { unit: 'N' },
     states: ['y', 'v', 'F'],
     defaults: { m: 1, payload: 0, g: G, b: 1.2, tau: 0.08, uMin: 0, uMax: 20, ground: null },
     mass: (p) => p.m + (p.payload || 0),
@@ -41,8 +41,8 @@ export const PLANTS = {
         A: [[0, 1, 0], [0, -p.b / m, 1 / m], [0, 0, -1 / tau]],
         B: [0, 0, 1 / tau], Bd: [0, -1 / m, 0], C: [1, 0, 0],
         assumptions: p.tau > 1e-4
-          ? 'Small-signal model about hover. Gravity is cancelled by the hover bias; thrust limits and the floor are ignored.'
-          : 'Small-signal model about hover with motor lag set to 1 ms (the motor model has no lag).',
+          ? 'نموذج إشارة صغيرة حول التحويم: دفع التحويم يلغي الجاذبية، وحدود الدفع والأرض مهمَلة.'
+          : 'نموذج إشارة صغيرة حول التحويم، وتأخر المحرك فيه 1 ms (نموذج المحرك بلا تأخر).',
       };
     },
   },
@@ -51,8 +51,8 @@ export const PLANTS = {
   // to the night air. Two lags in series, so a first-order-plus-dead-time fit is an approximation.
   thermal: {
     id: 'thermal',
-    label: 'Heated medicine case',
-    y: { name: 'case temperature', unit: '°C' }, u: { name: 'heater power', unit: 'W' }, load: { unit: 'W' },
+    label: 'صندوق الدواء المسخَّن',
+    y: { name: 'حرارة الصندوق', unit: '°C' }, u: { name: 'قدرة المسخّن', unit: 'W' }, load: { unit: 'W' },
     states: ['T1', 'T2'],
     defaults: { C1: 20, C2: 60, R12: 0.4, R2a: 0.5, Ta: -6, uMin: 0, uMax: 60 },
     trim: () => 0, weight: () => 0, mass: () => 0,
@@ -68,7 +68,7 @@ export const PLANTS = {
       return {
         A: [[-a, a], [1 / (p.C2 * p.R12), -(1 / p.R12 + 1 / p.R2a) / p.C2]],
         B: [1 / p.C1, 0], Bd: [0, -1 / p.C2], C: [0, 1],
-        assumptions: 'Linear heat flow; the heater cannot cool (power ≥ 0) — ignored in the linear model.',
+        assumptions: 'سريان حرارة خطي. المسخّن لا يبرّد (القدرة ≥ 0)، وهذا القيد مهمَل في النموذج الخطي.',
       };
     },
   },
@@ -76,8 +76,8 @@ export const PLANTS = {
   // Exam winch: a crate on a cable wound on a drum. Torque command, motor lag, drum inertia.
   winch: {
     id: 'winch',
-    label: 'Cliff winch',
-    y: { name: 'crate height', unit: 'm' }, u: { name: 'motor torque', unit: 'N·m' }, load: { unit: 'N' },
+    label: 'رافعة الجرف',
+    y: { name: 'ارتفاع الصندوق', unit: 'm' }, u: { name: 'عزم المحرك', unit: 'N·m' }, load: { unit: 'N' },
     states: ['y', 'v', 'T'],
     defaults: { m: 4, J: 0.02, r: 0.1, c: 3, tauM: 0.05, g: G, uMin: 0, uMax: 8, mNominal: 4 },
     mass: (p) => p.m + p.J / (p.r * p.r),
@@ -96,8 +96,50 @@ export const PLANTS = {
       return {
         A: [[0, 1, 0], [0, -p.c / M, 1 / (p.r * M)], [0, 0, -1 / p.tauM]],
         B: [0, 0, 1 / p.tauM], Bd: [0, -1 / M, 0], C: [1, 0, 0],
-        assumptions: 'Small-signal model about the held crate; cable stretch, slack and torque limits ignored.',
+        assumptions: 'نموذج إشارة صغيرة حول الصندوق المعلّق: تمدد الحبل وارتخاؤه وحدود العزم مهمَلة.',
       };
+    },
+  },
+
+  // Generic process for the modelling and design chapters (Åström & Hägglund's test batch):
+  //   G(s) = K e^{-sL} / (1 + sT)^n, optionally with an integrator (K e^{-sL} / (s (1 + sT)^n)).
+  // The dead time L is the actuator delay (cfg.actuator.delay). The load disturbance enters at the
+  // process input, as in the book: the process sees u − l.
+  process: {
+    id: 'process',
+    label: 'عملية صناعية',
+    y: { name: 'المخرج', unit: '' }, u: { name: 'إشارة التحكم', unit: '' }, load: { unit: '' },
+    states: [],
+    defaults: { K: 1, T: 1, n: 1, integ: 0, uMin: -1e6, uMax: 1e6 },
+    trim: () => 0, weight: () => 0, mass: () => 0,
+    order: (p) => Math.max(1, Math.round(p.n)) + (p.integ ? 1 : 0),
+    init(p, ic = {}) {
+      const n = Math.max(1, Math.round(p.n)), y0 = ic.y ?? 0;
+      // Steady state with constant input u0 = y0/K (no integrator); with an integrator all lags rest at 0.
+      const lags = Array.from({ length: n }, () => (p.integ ? 0 : y0));
+      return p.integ ? [...lags, y0] : lags;
+    },
+    deriv(x, u, load, p) {
+      const n = Math.max(1, Math.round(p.n)), T = Math.max(p.T, 1e-6);
+      const d = new Array(x.length);
+      d[0] = (p.K * (u - load) - x[0]) / T;
+      for (let i = 1; i < n; i++) d[i] = (x[i - 1] - x[i]) / T;
+      if (p.integ) d[n] = x[n - 1];
+      return d;
+    },
+    algebraic() {}, contact: () => false,
+    measured: (x) => x[x.length - 1],
+    velocity(x, p) { return 0; },
+    delivered: () => NaN, accel: () => 0,
+    linear(p) {
+      const n = Math.max(1, Math.round(p.n)), T = Math.max(p.T, 1e-6), N = n + (p.integ ? 1 : 0);
+      const A = Array.from({ length: N }, () => new Array(N).fill(0));
+      for (let i = 0; i < n; i++) { A[i][i] = -1 / T; if (i > 0) A[i][i - 1] = 1 / T; }
+      if (p.integ) A[n][n - 1] = 1;
+      const B = new Array(N).fill(0); B[0] = p.K / T;
+      const Bd = B.map((v) => -v);
+      const Cm = new Array(N).fill(0); Cm[N - 1] = 1;
+      return { A, B, Bd, C: Cm, assumptions: 'نموذج خطي تام: هذه العملية خطية أصلًا، والزمن الميت يُعالَج على حدة.' };
     },
   },
 };

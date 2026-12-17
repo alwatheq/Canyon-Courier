@@ -32,7 +32,7 @@ export function drawBode(cv, pts, { series, phaseKey = 'phL', markers = [], wMar
   // grid
   g.strokeStyle = 'rgba(246,234,216,0.1)'; g.fillStyle = 'rgba(246,234,216,0.7)'; g.textAlign = 'center'; g.textBaseline = 'top';
   for (let e = Math.ceil(Math.log10(w0)); e <= Math.floor(Math.log10(w1)); e++) { const x = X(10 ** e); g.beginPath(); g.moveTo(x, top); g.lineTo(x, bot); g.stroke(); if (x < R - 70) g.fillText(`${10 ** e >= 1 ? 10 ** e : (10 ** e).toPrecision(1)}`, x, bot + 3); }
-  g.textAlign = 'right'; g.fillText('ω (rad/s) →', R, bot + 3);
+  g.textAlign = 'right'; g.fillText('ω (rad/s)', R, bot + 3);
   g.textBaseline = 'middle';
   for (let d = dbMin; d <= dbMax; d += 20) { const y = Ym(d); g.beginPath(); g.moveTo(L, y); g.lineTo(R, y); g.stroke(); g.fillText(`${d}`, L - 4, y); }
   g.strokeStyle = 'rgba(246,234,216,0.45)'; g.beginPath(); g.moveTo(L, Ym(0)); g.lineTo(R, Ym(0)); g.stroke();
@@ -53,7 +53,7 @@ export function drawBode(cv, pts, { series, phaseKey = 'phL', markers = [], wMar
   // legend
   g.textAlign = 'left'; g.textBaseline = 'top';
   let lx = L;
-  for (const s of [...series, { label: '∠L (phase)', color: PAL.ghost }]) { g.fillStyle = s.color; g.fillRect(lx, 9, 12, 3); g.fillStyle = 'rgba(246,234,216,0.85)'; g.fillText(s.label, lx + 15, 4); lx += g.measureText(s.label).width + 26; }
+  for (const s of [...series, { label: '∠L (الطور)', color: PAL.ghost }]) { g.fillStyle = s.color; g.fillRect(lx, 9, 12, 3); g.fillStyle = 'rgba(246,234,216,0.85)'; g.fillText(s.label, lx + 15, 4); lx += g.measureText(s.label).width + 26; }
   if (title) { g.textAlign = 'right'; g.fillStyle = 'rgba(246,234,216,0.6)'; g.fillText(title, R, 17); }
   for (const m of markers) { if (!m.w || !Number.isFinite(m.w)) continue; const x = X(m.w); g.strokeStyle = m.color || PAL.target; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(x, top); g.lineTo(x, bot); g.stroke(); g.setLineDash([]); g.fillStyle = m.color || PAL.target; g.textAlign = 'left'; g.fillText(m.label, x + 3, mid - 2 - (m.row || 0) * 12); }
   if (wMark) { const x = X(wMark); g.strokeStyle = PAL.ok; g.lineWidth = 2; g.beginPath(); g.moveTo(x, top); g.lineTo(x, bot); g.stroke(); }
@@ -73,7 +73,7 @@ export function drawPoles(cv, sets, { discrete = false, title = '' } = {}) {
   if (discrete) { g.strokeStyle = 'rgba(255,107,94,0.7)'; g.setLineDash([4, 3]); g.beginPath(); g.arc(cx, cy, sc, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); }
   else { g.fillStyle = 'rgba(255,107,94,0.08)'; g.fillRect(cx, 0, W - cx, H); }
   g.fillStyle = 'rgba(246,234,216,0.75)'; g.textAlign = 'left'; g.textBaseline = 'top';
-  g.fillText(discrete ? 'z-plane · unstable outside the circle' : 's-plane · unstable right of the axis', 6, 4);
+  g.fillText(discrete ? 'مستوى z · خارج الدائرة غير مستقر' : 'مستوى s · يمين المحور غير مستقر', 6, 4);
   if (title) { g.textAlign = 'right'; g.fillText(title, W - 6, 4); }
   g.textAlign = 'left'; g.textBaseline = 'bottom';
   g.fillText(discrete ? `Re z (±${fmt(span, 2)})` : `Re s (1/s)`, 6, H - 4);

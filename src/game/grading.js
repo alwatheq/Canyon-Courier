@@ -8,7 +8,12 @@ export function numericOk(value, truth, { abs = 0, rel = 0 } = {}) {
 
 export function parseNumber(text) {
   if (typeof text === 'number') return text;
-  const s = String(text).trim().replace('−', '-').replace(',', '.').replace(/[^\d.+\-eE]/g, '');
+  // Accepts Arabic-Indic (٠-٩) and Persian (۰-۹) digits, the Arabic decimal mark ٫ and a comma.
+  const t = String(text).trim()
+    .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06F0))
+    .replace(/[\u066B\u060C,]/g, '.').replace(/[\u2212\u2013]/g, '-');
+  const s = t.replace(/[^\d.+\-eE]/g, '');
   return s === '' ? NaN : Number(s);
 }
 

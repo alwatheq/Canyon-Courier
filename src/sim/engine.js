@@ -168,7 +168,7 @@ export function createSim(cfgIn, eventsIn = []) {
     log.push({
       k, t, r, rEff: out.rEff, y: yTrue, v: P.velocity(x), F: P.delivered(x), ym, e: out.e,
       P: out.P, I: out.I, D: out.D, ff: out.ff, hover: out.hover, uRaw: out.uRaw, u: out.u,
-      uAct: uActive, load: load0, sat: out.sat, mode: ctrl.mode, vhat: out.vhat, vRef: out.vRef,
+      uAct: uActive, load: load0, sat: out.sat, mode: ctrl.mode, vhat: out.vhat, vRef: out.vRef, relay: out.relay,
       a: P.accel(x, load0, params), ground, payload: params.payload ?? 0,
     });
     if (k === totalSamples) { k++; return true; }
@@ -179,7 +179,7 @@ export function createSim(cfgIn, eventsIn = []) {
       x = rk4(x, u, ts);
       P.algebraic(x, u, params);
       ground = P.contact(x, params) || false;
-      if (((k * nSub + i) % fineStride) === 0) fine.push({ t: ts, y: x[0], v: P.velocity(x), F: P.delivered(x), u });
+      if (((k * nSub + i) % fineStride) === 0) fine.push({ t: ts, y: P.measured(x), v: P.velocity(x), F: P.delivered(x), u });
     }
     k++;
     return true;

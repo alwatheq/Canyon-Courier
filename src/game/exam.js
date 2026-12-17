@@ -20,12 +20,12 @@ export const H = 0.01;              // s, controller sample period (fixed by the
 
 // Published uncertainty ranges (inclusive).
 export const RANGES = {
-  m: { lo: 3, hi: 6, unit: 'kg', name: 'crate mass' },
-  J: { lo: 0.015, hi: 0.025, unit: 'kg·m²', name: 'drum inertia' },
-  c: { lo: 2, hi: 4, unit: 'N·s/m', name: 'cable drag' },
-  tauM: { lo: 0.04, hi: 0.06, unit: 's', name: 'motor lag' },
-  delay: { lo: 0.03, hi: 0.06, unit: 's', name: 'relay dead time' },
-  snagF: { lo: 20, hi: 25, unit: 'N', name: 'snag force (0.3 s)' },
+  m: { lo: 3, hi: 6, unit: 'kg', name: 'كتلة الصندوق' },
+  J: { lo: 0.015, hi: 0.025, unit: 'kg·m²', name: 'عزم قصور الأسطوانة' },
+  c: { lo: 2, hi: 4, unit: 'N·s/m', name: 'احتكاك الحبل' },
+  tauM: { lo: 0.04, hi: 0.06, unit: 's', name: 'تأخر المحرك' },
+  delay: { lo: 0.03, hi: 0.06, unit: 's', name: 'الزمن الميت للمرحِّل' },
+  snagF: { lo: 20, hi: 25, unit: 'N', name: 'قوة العلوق (مدتها 0.3 s)' },
 };
 
 // Published performance limits. Every case: lift from rest at 0 m to 1.5 m at t = 0, snag at 5 s.
@@ -99,6 +99,14 @@ export function unseenCases(seed, round = 0) {
 // The out-of-range stress case used for the failure review only if every unseen case passed.
 export const STRESS_CASE = { id: 'stress: 7.5 kg crate, 0.09 s relay', m: 7.5, J: 0.025, c: 4, tauM: 0.06, delay: 0.09, snagF: 25 };
 
+// Display names for the case ids (the ids themselves stay as they are; U1, R1-2 … show as is).
+export const CASE_NAMES = {
+  nominal: 'الحالة الاسمية', 'test unit': 'وحدة الاختبار', 'bench winch': 'رافعة منصة الاختبار',
+  'light crate': 'الصندوق الخفيف', 'trainee on the light crate': 'تصميم المتدرّب على الصندوق الخفيف',
+  'foreman’s crate': 'صندوق رئيس العمّال', [STRESS_CASE.id]: 'حالة قاسية: صندوق 7.5 kg ومرحِّل 0.09 s',
+};
+export const caseName = (k) => CASE_NAMES[k?.id] ?? k?.id;
+
 // ---- grading one flight against the published limits ---------------------------------------------
 export function gradeCase(log) {
   const S = SPEC;
@@ -110,10 +118,10 @@ export function gradeCase(log) {
   const rec = M.settling(log, S.r, S.band, { t0: S.snagT, window: S.settleWindow });
   const sat = M.satDuration(pre);
   const checks = [
-    { id: 'peak', label: `peak ≤ ${S.peakMax} m`, ok: pk.y <= S.peakMax, value: pk.y, unit: 'm', t: pk.t },
-    { id: 'settle', label: `inside ±${S.band} m by ${S.settleBy} s`, ok: st.settled && st.t <= S.settleBy, value: st.settled ? st.t : null, unit: 's' },
-    { id: 'dip', label: `snag dip ≤ ${S.dipMax} m`, ok: dip <= S.dipMax, value: dip, unit: 'm', t: tr.t },
-    { id: 'recover', label: `back inside ±${S.band} m within ${S.recoverWithin} s of the snag`, ok: rec.settled && rec.t <= S.recoverWithin, value: rec.settled ? rec.t : null, unit: 's' },
+    { id: 'peak', label: `القمة لا تتجاوز ${S.peakMax} m`, ok: pk.y <= S.peakMax, value: pk.y, unit: 'm', t: pk.t },
+    { id: 'settle', label: `داخل ±${S.band} m قبل ${S.settleBy} s`, ok: st.settled && st.t <= S.settleBy, value: st.settled ? st.t : null, unit: 's' },
+    { id: 'dip', label: `الهبوط عند العلوق لا يتجاوز ${S.dipMax} m`, ok: dip <= S.dipMax, value: dip, unit: 'm', t: tr.t },
+    { id: 'recover', label: `العودة إلى ±${S.band} m في ${S.recoverWithin} s بعد العلوق`, ok: rec.settled && rec.t <= S.recoverWithin, value: rec.settled ? rec.t : null, unit: 's' },
   ];
   return { ok: checks.every((c) => c.ok), checks, peak: pk.y, peakT: pk.t, settle: st.settled ? st.t : null, dip, dipT: tr.t, recover: rec.settled ? rec.t : null, sat };
 }
@@ -124,12 +132,12 @@ export function evaluate(design, cases) {
 
 // ---- failure causes, computed from the trace -------------------------------------------------------
 export const CAUSES = [
-  { id: 'windup', text: 'The torque sat at its limit during the lift while the stored I kept growing, so it carried the crate past the target.' },
-  { id: 'kick', text: 'The full step hit P at once (no setpoint weight or ramp): P plus the surplus trim overdrove the lift and the crate overshot.' },
-  { id: 'ringing', text: 'The relay dead time and motor lag ate the phase margin: the loop rings.' },
-  { id: 'offset', text: 'The holding torque is set for 4 kg; with a different crate the integral was too slow to remove the offset in time.' },
-  { id: 'soft', text: 'Too little stiffness and braking against the snag: the crate dropped too far or came back too slowly.' },
-  { id: 'noise', text: 'Sensor noise made the derivative chatter.' },
+  { id: 'windup', text: 'لزم العزمُ حدَّه في أثناء الرفع، والتكامل $I$ المخزون يكبر، فحمل الصندوقَ إلى ما بعد الهدف.' },
+  { id: 'kick', text: 'وقعت قفزة الهدف كلها على $P$ دفعةً واحدة (بلا وزن للمرجع ولا منحدر): فأفرط $P$ مع فائض عزم الإمساك في الرفع، وتجاوز الصندوقُ الهدف.' },
+  { id: 'ringing', text: 'أكل الزمنُ الميت للمرحِّل وتأخرُ المحرك هامشَ الطور، فتذبذبت الحلقة.' },
+  { id: 'offset', text: 'عزم الإمساك محسوب لصندوق كتلته 4 kg، ومع صندوق غيره أبطأ التكاملُ عن إزالة الخطأ الدائم في وقته.' },
+  { id: 'soft', text: 'ضعُفت الصلابة والكبح أمام العلوق: فهبط الصندوق أبعد مما ينبغي، أو عاد أبطأ مما ينبغي.' },
+  { id: 'noise', text: 'اضطرب حدُّ التفاضل بضجيج القياس.' },
 ];
 
 // Which causes explain this failing flight, and where. Returns [{id, seg:[t0,t1]}] (several can apply).
@@ -202,20 +210,20 @@ export function failureSource(design, results, seed) {
 // ---- identification tests (on the hidden test unit) ------------------------------------------------
 export const ID_TESTS = {
   step: {
-    label: 'Torque step (open loop)',
-    describe: 'Holds the trim torque (3.92 N·m, right for a 4 kg crate) for 1 s, then adds +1.5 N·m for 1 s. No feedback.',
+    label: 'قفزة عزم (حلقة مفتوحة)',
+    describe: 'يمسك بعزم الإمساك (3.92 N·m، وهو ما يناسب صندوقًا كتلته 4 kg) ثانيةً، ثم يزيده 1.5 N·m ثانيةً أخرى. بلا تغذية راجعة.',
     cfg: (unit) => ({ ...caseCfg({ ...DESIGN_DEFAULT }, { ...unit, snagF: 0 }), ctrl: { mode: 'manual', manualDelta: 0, h: H, Kp: 0, Ki: 0, Kd: 0, bumpless: false }, duration: 2.2, target: { r0: 0 },
-      schedule: [{ t: 1, path: 'ctrl.manualDelta', value: 1.5, label: '+1.5 N·m', kind: 'switch' }] }),
+      schedule: [{ t: 1, path: 'ctrl.manualDelta', value: 1.5, label: '\u200E+1.5 N·m', kind: 'switch' }] }),
   },
   pulse: {
-    label: 'Short pulse (dead time)',
-    describe: 'Trim torque, then a 0.1 s pulse of +3 N·m at 0.5 s. Look for when the crate first responds.',
+    label: 'نبضة قصيرة (الزمن الميت)',
+    describe: 'عزم الإمساك، ثم نبضة قدرها \u200E+3 N·m مدتها 0.1 s عند 0.5 s. انظر متى يستجيب الصندوق أول مرة.',
     cfg: (unit) => ({ ...caseCfg({ ...DESIGN_DEFAULT }, { ...unit, snagF: 0 }), ctrl: { mode: 'manual', manualDelta: 0, h: H, Kp: 0, Ki: 0, Kd: 0, bumpless: false }, duration: 1.2, target: { r0: 0 },
-      schedule: [{ t: 0.5, path: 'ctrl.manualDelta', value: 3, label: 'pulse +3 N·m', kind: 'switch' }, { t: 0.6, path: 'ctrl.manualDelta', value: 0 }] }),
+      schedule: [{ t: 0.5, path: 'ctrl.manualDelta', value: 3, label: 'نبضة \u200E+3 N·m', kind: 'switch' }, { t: 0.6, path: 'ctrl.manualDelta', value: 0 }] }),
   },
   trial: {
-    label: 'Trial of your current design',
-    describe: 'Your current gains on the test unit: the full lift and the snag, judged against the published limits.',
+    label: 'تجربة تصميمك الحالي',
+    describe: 'كسوبك الحالية على وحدة الاختبار: الرفع كله ثم العلوق، ويُحكم عليهما بالحدود المعلنة.',
     cfg: (unit, design) => caseCfg(design, unit),
   },
 };
@@ -232,7 +240,7 @@ export function idReadings(kind, log) {
     // Window late enough that the relay and motor lag have passed, early enough that drag is small.
     // Two short windows either side of the step, after the relay and motor have caught up: the
     // speed barely changes between them, so drag nearly cancels in the difference.
-    return { a1: slope(0.8, 1.0), a2: slope(1.25, 1.45), note: 'Accelerations from straight-line fits to the measured speed, 0.8–1.0 s and 1.25–1.45 s.' };
+    return { a1: slope(0.8, 1.0), a2: slope(1.25, 1.45), note: 'كل تسارع ميلُ خطٍّ مستقيم طوبق بالمربعات الصغرى على السرعة المقيسة: الأول بين 0.8 و1.0 s، والثاني بين 1.25 و1.45 s.' };
   }
   if (kind === 'pulse') {
     // Extrapolate the slow pre-pulse drift of the acceleration (a straight line through 0.3–0.5 s)
@@ -242,7 +250,7 @@ export function idReadings(kind, log) {
     let sxy = 0, sxx = 0; for (const p of base) { sxy += (p.t - mt) * (p.a - ma); sxx += (p.t - mt) ** 2; }
     const k = sxy / sxx, trend = (t) => ma + k * (t - mt);
     const first = log.find((p) => p.t >= 0.5 && Math.abs(p.a - trend(p.t)) > 0.05);
-    return { respond: first ? first.t - 0.5 : null, note: 'First sample after the pulse command where the crate’s acceleration leaves its pre-pulse trend by more than 0.05 m/s². It includes the relay dead time and the start of the motor lag.' };
+    return { respond: first ? first.t - 0.5 : null, note: 'هذه أول عيّنة بعد أمر النبضة يخرج فيها تسارع الصندوق عن مساره قبل النبضة بأكثر من 0.05 m/s². وتشمل المدة الزمنَ الميت للمرحِّل وأولَ تأخر المحرك.' };
   }
   return {};
 }
@@ -264,21 +272,22 @@ export function designMargins(design, model) {
 
 // ---- the controller update, assembled from blocks ---------------------------------------------------
 // Each block reads/writes a state object s = {r, ym, ymPrev, e, P, I, D, vhat, uRaw, u} with gains g.
+// `code` is the plain form (aria labels); `tex` is what the learner sees, typeset (← is assignment).
 export const BLOCKS = [
-  { id: 'err', code: 'e = r − ym', run: (s) => { s.e = s.r - s.ym; } },
-  { id: 'p', code: 'P = Kp · (b·r − ym)', run: (s, g) => { s.P = g.Kp * (g.bw * s.r - s.ym); } },
-  { id: 'vhat', code: 'v̂ = (Tf·v̂ + ym − ym_prev) / (Tf + h)', run: (s, g) => { s.vhat = (g.Tf * s.vhat + s.ym - s.ymPrev) / (g.Tf + g.h); } },
-  { id: 'd', code: 'D = −Kd · v̂', run: (s, g) => { s.D = -g.Kd * s.vhat; } },
-  { id: 'sum', code: 'u_raw = trim + P + I + D', run: (s, g) => { s.uRaw = g.trim + s.P + s.I + s.D; } },
-  { id: 'clamp', code: 'u = clamp(u_raw, 0, 8)', run: (s) => { s.u = Math.max(0, Math.min(U_MAX, s.uRaw)); } },
-  { id: 'icond', code: 'if not (u_raw > 8 and e > 0) and not (u_raw < 0 and e < 0): I = I + h·Ki·e', run: (s, g) => { const inc = g.h * g.Ki * s.e; if (!((s.uRaw > U_MAX && inc > 0) || (s.uRaw < 0 && inc < 0))) s.I += inc; } },
-  { id: 'prev', code: 'ym_prev = ym', run: (s) => { s.ymPrev = s.ym; } },
+  { id: 'err', code: 'e = r − ym', tex: '$e \\leftarrow r - y_m$', run: (s) => { s.e = s.r - s.ym; } },
+  { id: 'p', code: 'P = Kp · (b·r − ym)', tex: '$P \\leftarrow K_p\\,(b\\,r - y_m)$', run: (s, g) => { s.P = g.Kp * (g.bw * s.r - s.ym); } },
+  { id: 'vhat', code: 'v̂ = (Tf·v̂ + ym − ym_prev) / (Tf + h)', tex: '$\\hat v \\leftarrow \\dfrac{T_f\\,\\hat v + y_m - y_{m,\\mathrm{prev}}}{T_f + h}$', run: (s, g) => { s.vhat = (g.Tf * s.vhat + s.ym - s.ymPrev) / (g.Tf + g.h); } },
+  { id: 'd', code: 'D = −Kd · v̂', tex: '$D \\leftarrow -K_d\\,\\hat v$', run: (s, g) => { s.D = -g.Kd * s.vhat; } },
+  { id: 'sum', code: 'u_raw = trim + P + I + D', tex: '$u_{\\mathrm{raw}} \\leftarrow u_0 + P + I + D$', run: (s, g) => { s.uRaw = g.trim + s.P + s.I + s.D; } },
+  { id: 'clamp', code: 'u = clamp(u_raw, 0, 8)', tex: '$u \\leftarrow \\min\\big(8,\\ \\max(0,\\ u_{\\mathrm{raw}})\\big)$', run: (s) => { s.u = Math.max(0, Math.min(U_MAX, s.uRaw)); } },
+  { id: 'icond', code: 'إن لم يكن (u_raw > 8 و e > 0) ولا (u_raw < 0 و e < 0): I = I + h·Ki·e', tex: 'إن لم يكن ($u_{\\mathrm{raw}} > 8$ و$e > 0$) ولا ($u_{\\mathrm{raw}} < 0$ و$e < 0$): $I \\leftarrow I + h\\,K_i\\,e$', run: (s, g) => { const inc = g.h * g.Ki * s.e; if (!((s.uRaw > U_MAX && inc > 0) || (s.uRaw < 0 && inc < 0))) s.I += inc; } },
+  { id: 'prev', code: 'ym_prev = ym', tex: '$y_{m,\\mathrm{prev}} \\leftarrow y_m$', run: (s) => { s.ymPrev = s.ym; } },
   // distractors — each is a plausible mistake
-  { id: 'inoh', code: 'I = I + Ki · e', run: (s, g) => { s.I += g.Ki * s.e; } },
-  { id: 'dplus', code: 'D = +Kd · v̂', run: (s, g) => { s.D = g.Kd * s.vhat; } },
-  { id: 'vraw', code: 'v̂ = (ym − ym_prev) / h', run: (s, g) => { s.vhat = (s.ym - s.ymPrev) / g.h; } },
-  { id: 'iall', code: 'I = I + h·Ki·e', run: (s, g) => { s.I += g.h * g.Ki * s.e; } },
-  { id: 'pe', code: 'P = Kp · e', run: (s, g) => { s.P = g.Kp * s.e; } },
+  { id: 'inoh', code: 'I = I + Ki · e', tex: '$I \\leftarrow I + K_i\\,e$', run: (s, g) => { s.I += g.Ki * s.e; } },
+  { id: 'dplus', code: 'D = +Kd · v̂', tex: '$D \\leftarrow +K_d\\,\\hat v$', run: (s, g) => { s.D = g.Kd * s.vhat; } },
+  { id: 'vraw', code: 'v̂ = (ym − ym_prev) / h', tex: '$\\hat v \\leftarrow \\dfrac{y_m - y_{m,\\mathrm{prev}}}{h}$', run: (s, g) => { s.vhat = (s.ym - s.ymPrev) / g.h; } },
+  { id: 'iall', code: 'I = I + h·Ki·e', tex: '$I \\leftarrow I + h\\,K_i\\,e$', run: (s, g) => { s.I += g.h * g.Ki * s.e; } },
+  { id: 'pe', code: 'P = Kp · e', tex: '$P \\leftarrow K_p\\,e$', run: (s, g) => { s.P = g.Kp * s.e; } },
 ];
 export const BLOCK_SOLUTION = ['err', 'p', 'vhat', 'd', 'sum', 'clamp', 'icond', 'prev'];
 
@@ -312,7 +321,7 @@ export function runProgram(order, ref) {
 }
 
 export function gradeProgram(order, ref) {
-  if (!order.includes('clamp')) return { ok: false, firstBad: 0, maxErr: Infinity, u: [], why: 'Nothing assigns u: the program never produces a command.' };
+  if (!order.includes('clamp')) return { ok: false, firstBad: 0, maxErr: Infinity, u: [], why: 'لا سطر في البرنامج يسند قيمةً إلى $u$، فلا يخرج منه أمرٌ أبدًا.' };
   const u = runProgram(order, ref);
   let firstBad = -1, maxErr = 0;
   for (let k = 0; k < u.length; k++) { const d = Math.abs(u[k] - ref.u[k]); if (!Number.isFinite(d)) { maxErr = Infinity; if (firstBad < 0) firstBad = k; break; } if (d > maxErr) maxErr = d; if (d > 1e-6 && firstBad < 0) firstBad = k; }
@@ -322,15 +331,15 @@ export function gradeProgram(order, ref) {
 // ---- tuning rationale -------------------------------------------------------------------------------
 // Each statement is checked against the frozen design and the model margins. False rules are never valid.
 export const RATIONALE = [
-  { id: 'iTrim', text: 'Integral action is needed: the holding torque assumes 4 kg but the crate can be 3–6 kg, so P alone leaves an offset.', valid: (d) => d.Ki > 0 },
-  { id: 'bw', text: 'A setpoint weight below 1 softens the target step for P only, so the lift overshoots less while snag recovery keeps full stiffness.', valid: (d) => d.bw < 1 },
-  { id: 'ramp', text: 'A target ramp keeps the torque request from slamming into the 8 N·m limit at the start of the lift.', valid: (d) => d.ramp > 0 },
-  { id: 'aw', text: 'Windup protection stops I growing while the torque is pinned at its limit.', valid: (d) => d.Ki > 0 && d.aw !== 'none' },
-  { id: 'dMeas', text: 'Derivative on measurement brakes real motion without a spike when the target steps.', valid: (d) => d.Kd > 0 && d.dSource === 'measurement' },
-  { id: 'margin', text: 'I checked the phase margin on my model including the relay dead time and kept it above 25°, because delay erodes damping.', valid: (d, mg) => d.Kd > 0 && mg && Number.isFinite(mg.pm) && mg.pm >= 25 },
-  { id: 'fastKp', text: 'Raising Kp always makes the response faster with no downside, so I set it as high as possible.', valid: () => false },
-  { id: 'iAny', text: 'Integral action removes any offset whether or not the loop is stable.', valid: () => false },
-  { id: 'tfh', text: 'The derivative filter Tf must be shorter than the sample period h.', valid: () => false },
+  { id: 'iTrim', text: 'يلزم التكامل: عزم الإمساك محسوب لكتلة 4 kg، والصندوق بين 3 و6 kg، فالتناسبي وحده يُبقي خطأً دائمًا.', valid: (d) => d.Ki > 0 },
+  { id: 'bw', text: 'وزن المرجع $b < 1$ يليّن قفزة الهدف في $P$ وحده، فيقلّ تجاوز الرفع، ويبقى للعودة بعد العلوق صلابتها كاملة.', valid: (d) => d.bw < 1 },
+  { id: 'ramp', text: 'منحدر الهدف يمنع طلب العزم من الارتطام بالحد 8 N·m في أول الرفع.', valid: (d) => d.ramp > 0 },
+  { id: 'aw', text: 'الحماية من تراكم التكامل توقف نموّ $I$ ما دام العزم لازمًا حدَّه.', valid: (d) => d.Ki > 0 && d.aw !== 'none' },
+  { id: 'dMeas', text: 'التفاضل على القياس يكبح الحركة الحقيقية، ولا يقفز إذا قفز الهدف.', valid: (d) => d.Kd > 0 && d.dSource === 'measurement' },
+  { id: 'margin', text: 'حسبتُ هامش الطور على نموذجي مع الزمن الميت للمرحِّل، وأبقيته فوق 25°، لأن التأخير يأكل التخميد.', valid: (d, mg) => d.Kd > 0 && mg && Number.isFinite(mg.pm) && mg.pm >= 25 },
+  { id: 'fastKp', text: 'رفعُ $K_p$ يسرّع الاستجابة دائمًا بلا ثمن، فرفعتُه إلى أقصاه.', valid: () => false },
+  { id: 'iAny', text: 'التكامل يزيل كل خطأ دائم، استقرت الحلقة أم لم تستقر.', valid: () => false },
+  { id: 'tfh', text: 'لا بد أن يقصُر زمن مرشّح التفاضل $T_f$ عن دور العيّنة $h$.', valid: () => false },
 ];
 
 export function gradeRationale(ids, design, model) {
@@ -387,16 +396,16 @@ export function teachBackFacts({ a, b }) {
 export function teachBackOptions(f) {
   return {
     claims: [
-      { id: 'right', text: 'The trainee is right: D pushed the crate past the target, so less D means less overshoot.', ok: false },
-      { id: 'brake', text: 'D only ever braked the climb. The overshoot comes from the full target step through P (and the stored I); halving Kd removes braking and makes it worse.', ok: f.dMax <= 0 && f.peakB > f.peakA },
-      { id: 'noise', text: 'Both are wrong: the overshoot is sensor noise.', ok: false },
+      { id: 'right', text: 'المتدرّب مصيب: دفع $D$ الصندوقَ إلى ما بعد الهدف، فإذا قلّ $D$ قلّ التجاوز.', ok: false },
+      { id: 'brake', text: 'ما فعل $D$ في الصعود إلا أن كبحه. وإنما جاء التجاوز من قفزة الهدف كاملةً في $P$ (ومن مخزون $I$)، وتنصيف $K_d$ ينزع الكبح فيزيد التجاوز.', ok: f.dMax <= 0 && f.peakB > f.peakA },
+      { id: 'noise', text: 'أخطأ الاثنان: التجاوز من ضجيج القياس.', ok: false },
     ],
     evidence: [
-      { id: 'dneg', text: `While the crate climbed, D stayed between ${f.dMin.toFixed(2)} and ${f.dMax.toFixed(2)} N·m: never positive, so it never pushed upward.`, ok: f.dMax <= 0 },
-      { id: 'peaks', text: `Halving Kd raised the peak from ${f.peakA.toFixed(3)} m to ${f.peakB.toFixed(3)} m.`, ok: f.peakB > f.peakA },
-      { id: 'pstep', text: `At launch P alone asked for ${f.P0.toFixed(2)} N·m on top of the trim: the whole 1.5 m step hit P at once.`, ok: f.P0 > 5 },
-      { id: 'dpos', text: 'D was positive during the climb, adding push.', ok: f.dMax > 0 },
-      { id: 'kdless', text: 'Halving Kd lowered the peak.', ok: f.peakB < f.peakA },
+      { id: 'dneg', text: `في أثناء صعود الصندوق بقي $D$ بين $${f.dMin.toFixed(2)}$ و$${f.dMax.toFixed(2)}\\,\\mathrm{N{\\cdot}m}$: لم يصِر موجبًا قط، فلم يدفع إلى أعلى أبدًا.`, ok: f.dMax <= 0 },
+      { id: 'peaks', text: `تنصيف $K_d$ رفع القمة من ${f.peakA.toFixed(3)} m إلى ${f.peakB.toFixed(3)} m.`, ok: f.peakB > f.peakA },
+      { id: 'pstep', text: `عند الإقلاع طلب $P$ وحده $${f.P0.toFixed(2)}\\,\\mathrm{N{\\cdot}m}$ فوق عزم الإمساك: وقعت القفزة كلها (1.5 m) على $P$ دفعةً واحدة.`, ok: f.P0 > 5 },
+      { id: 'dpos', text: 'كان $D$ موجبًا في أثناء الصعود، فزاد العزم.', ok: f.dMax > 0 },
+      { id: 'kdless', text: 'تنصيف $K_d$ خفض القمة.', ok: f.peakB < f.peakA },
     ],
   };
 }
@@ -412,13 +421,13 @@ export function gradeTeachBack(claimId, evidenceIds, f) {
 // ---- final report -----------------------------------------------------------------------------------
 export function examVerdict(r) {
   const items = [
-    { id: 'blocks', label: 'Controller update assembled and matched to the reference trace', ok: !!r.blocks },
-    { id: 'design', label: `Frozen design meets the published limits on every unseen case (≤ ${MAX_REVISIONS} revisions)`, ok: !!r.designOk },
-    { id: 'rationale', label: 'Tuning rationale consistent with the design and model', ok: !!r.rationale },
-    { id: 'failure', label: 'Failure cause marked on the trace and identified', ok: !!r.failure },
-    { id: 'revision', label: 'Revision fixes the failing case', ok: !!r.revision },
-    { id: 'infeasible', label: 'Infeasible request: physical limit shown, feasible target proposed', ok: !!r.infeasible },
-    { id: 'teach', label: 'Teach-back: trainee corrected with flight evidence', ok: !!r.teach },
+    { id: 'blocks', label: 'رتّبتَ تحديث المتحكم فوافق المنحنى المرجعي', ok: !!r.blocks },
+    { id: 'design', label: `التصميم المجمَّد يفي بالحدود المعلنة في كل حالة لم ترها (${MAX_REVISIONS === 2 ? 'مراجعتان' : `${MAX_REVISIONS} مراجعات`} على الأكثر)`, ok: !!r.designOk },
+    { id: 'rationale', label: 'أسباب الضبط توافق التصميم والنموذج', ok: !!r.rationale },
+    { id: 'failure', label: 'علّمتَ موضع الإخفاق على المنحنى وسمّيتَ سببه', ok: !!r.failure },
+    { id: 'revision', label: 'أصلحت المراجعةُ الحالةَ الفاشلة', ok: !!r.revision },
+    { id: 'infeasible', label: 'الطلب المستحيل: أظهرتَ الحد الفيزيائي واقترحتَ هدفًا ممكنًا', ok: !!r.infeasible },
+    { id: 'teach', label: 'شرح المتدرّب: صحّحتَ فهمه ببيّنة من التجارب', ok: !!r.teach },
   ];
   return { items, passed: items.every((i) => i.ok), prediction: r.prediction ?? null };
 }

@@ -1,4 +1,4 @@
-// The lantern keeper's coaching: points at one moment in the log and asks one useful question.
+// Coaching by the lantern keeper (صاحب القنديل): points at one moment in the log and asks one useful question.
 // Every number in the text is computed from the flight. Hints come in stages, then a worked answer.
 // When more than one explanation fits, the keeper proposes the experiment that separates them.
 
@@ -11,7 +11,8 @@ export function coach(run, o = {}) {
   const r1 = o.r1 ?? log.at(-1).r, r0 = o.r0 ?? cfg.init?.y ?? log[0].y;
   const band = o.band ?? 0.1;
   const out = [];
-  const unitY = cfg.plant === 'thermal' ? '°C' : 'm', unitU = cfg.plant === 'thermal' ? 'W' : cfg.plant === 'winch' ? 'N·m' : 'N';
+  const unitY = cfg.plant === 'thermal' ? '°C' : cfg.plant === 'process' ? '%' : 'm', unitU = cfg.plant === 'thermal' ? 'W' : cfg.plant === 'winch' ? 'N·m' : cfg.plant === 'process' ? '%' : 'N';
+  const who = cfg.plant === 'drone' ? 'العوسق' : cfg.plant === 'winch' ? 'الصندوق' : cfg.plant === 'thermal' ? 'حرارة الصندوق' : 'المخرج';
 
   // 1. Saturation (and windup if I is active)
   const sats = M.satIntervals(log).filter(([a, b]) => b - a > 0.05);
@@ -24,15 +25,15 @@ export function coach(run, o = {}) {
     out.push({
       id: 'saturation', t: a, t1: b, weight: 3 + satDur,
       text: iOn
-        ? `The motor was at its limit for ${fmt(satDur, 1)} s (longest stretch ${fmt(a, 2)}–${fmt(b, 2)} s). During that time, what happened to I?`
-        : `The motor was at its limit for ${fmt(satDur, 1)} s. The controller asked for up to ${fmt(reqMax, 1)} ${unitU} but the motor gives at most ${fmt(p.uMax, 1)} ${unitU}. What does that limit do to how fast Kestrel can change height?`,
+        ? `بقي المشغّل عند حدّه ${fmt(satDur, 1)} s (أطول مدة من ${fmt(a, 2)} إلى ${fmt(b, 2)} s). ماذا جرى للتكامل $I$ في تلك المدة؟`
+        : `بقي المشغّل عند حدّه ${fmt(satDur, 1)} s: طلب المتحكم إلى ${fmt(reqMax, 1)} ${unitU}، والمحرك لا يعطي فوق ${fmt(p.uMax, 1)} ${unitU}. ما أثر هذا الحد في سرعة تغيّر ${who}؟`,
       hints: iOn ? [
-        `Solo the I trace in the scope and look between ${fmt(a, 2)} s and ${fmt(b, 2)} s.`,
-        `I went from ${fmt(Ia, 2)} ${unitU} to ${fmt(Ib, 2)} ${unitU} while extra command could not reach the motor.`,
-      ] : [`Compare “requested” and “limited” in the thrust panel between ${fmt(a, 2)} and ${fmt(b, 2)} s.`, `Extra gain only raises the request, not the delivered force.`],
+        `اعرض منحنى $I$ وحده في الراسم، وانظر بين ${fmt(a, 2)} و${fmt(b, 2)} s.`,
+        `ارتفع $I$ من ${fmt(Ia, 2)} إلى ${fmt(Ib, 2)} ${unitU}، والأمر الزائد لا يصل إلى المحرك.`,
+      ] : [`قارن «المطلوب» و«بعد الحد» في لوحة الدفع بين ${fmt(a, 2)} و${fmt(b, 2)} s.`, `زيادة الكسب ترفع الطلب ولا ترفع القوة الواصلة.`],
       solution: iOn
-        ? `I kept integrating a gap the motor could not close (it rose by ${fmt(Ib - Ia, 2)} ${unitU}). That stored push must be unwound by error of the opposite sign, so Kestrel overshoots after the limit releases. Same gains with conditional integration or back-calculation stop the growth while saturated.`
-        : `While saturated the loop is effectively open: Kestrel climbs at whatever the maximum force allows. Raising gains cannot speed that up; only more authority (a higher limit), a lighter load, or a less demanding target can.`,
+        ? `ظلّ التكامل يجمع خطأً لا يقدر المحرك على سدّه (زاد ${fmt(Ib - Ia, 2)} ${unitU}). وهذا المخزون لا يُفرَّغ إلا بخطأ معاكس الإشارة، فيتجاوز ${who} الهدف بعد أن يخرج المشغّل من حدّه. الكسوب نفسها مع التكامل المشروط أو الحساب الراجع توقف هذا النمو في أثناء التشبع.`
+        : `في التشبع تنفتح الحلقة في حكم الواقع: يتحرك ${who} بأقصى ما تسمح به القوة. ولا يسرّعه رفع الكسب، وإنما تسرّعه قدرة أكبر (حدٌّ أعلى) أو حمل أخف أو هدف أيسر.`,
     });
   }
 
@@ -41,9 +42,9 @@ export function coach(run, o = {}) {
     const hit = log.find((q) => q.t >= (o.ceiling.t0 ?? 0) && q.t <= (o.ceiling.t1 ?? Infinity) && q.y > o.ceiling.y);
     if (hit) out.push({
       id: 'ceiling', t: hit.t, weight: 5,
-      text: `Kestrel struck the arch at ${fmt(hit.t, 2)} s, still climbing at ${sgn(hit.v, 2)} m/s. At that moment, which term was trying to slow it, and how hard?`,
-      hints: [`Scrub to ${fmt(hit.t, 2)} s and read the D bar.`, `D was ${sgn(hit.D, 2)} N; P was ${sgn(hit.P, 2)} N.`],
-      solution: `Near the target P is small, so what slows Kestrel down is the brake term D = −Kd·v̂ (plus drag). With Kd = ${fmt(c.Kd, 2)} it gave only ${sgn(hit.D, 2)} N. More Kd brakes earlier — at the cost of a slower climb.`,
+      text: `اصطدم العوسق بالقوس عند ${fmt(hit.t, 2)} s وهو صاعد بسرعة ${sgn(hit.v, 2)} m/s. أيُّ حدٍّ كان يحاول إبطاءه في تلك اللحظة، وبأي قوة؟`,
+      hints: [`حرّك المؤشر إلى ${fmt(hit.t, 2)} s واقرأ شريط $D$.`, `كان $D = ${fmt(hit.D, 2)}\,\mathrm{N}$ و$P = ${fmt(hit.P, 2)}\,\mathrm{N}$.`],
+      solution: `قرب الهدف يصغر $P$، فلا يبطئ العوسق إلا حدّ الكبح $D = -K_d\,\hat v$ مع مقاومة الهواء. وبـ $K_d = ${fmt(c.Kd, 2)}$ لم يعطِ إلا ${sgn(hit.D, 2)} N. فإذا زدتَ $K_d$ بدأ الكبح أبكر، ويبطؤ الصعود ثمنًا لذلك.`,
     });
   }
 
@@ -54,9 +55,9 @@ export function coach(run, o = {}) {
     const pk = M.peak(log);
     out.push({
       id: 'overshoot', t: cross.t, weight: 2 + os / 20,
-      text: `The first peak reached ${fmt(pk.y, 2)} ${unitY}, ${fmt(os, 0)} % past the target. When the gap first reached zero at ${fmt(cross.t, 2)} s, how fast was Kestrel moving?`,
-      hints: [`Scrub to ${fmt(cross.t, 2)} s and look at the speed arrow.`, `It was moving at ${sgn(cross.v, 2)} m/s with zero gap — so P was ~0 but momentum was not.`],
-      solution: `At zero gap P stops pushing, but Kestrel carries ${sgn(cross.v, 2)} m/s of momentum, and the motor lag keeps thrust high a little longer. Only drag and the brake term can remove that speed before the peak.`,
+      text: `بلغت القمة الأولى ${fmt(pk.y, 2)} ${unitY}، أي تجاوزت الهدف ${fmt(os, 0)} %. حين صارت الفجوة صفرًا أول مرة عند ${fmt(cross.t, 2)} s، كم كانت سرعة ${who}؟`,
+      hints: [`حرّك المؤشر إلى ${fmt(cross.t, 2)} s وانظر إلى سهم السرعة.`, `كانت سرعته ${sgn(cross.v, 2)} m/s والفجوة صفر: فـ $P \approx 0$، والزخم ليس صفرًا.`],
+      solution: `إذا صارت الفجوة صفرًا كفّ $P$ عن الدفع، ولكن ${who} يحمل زخمًا سرعته ${sgn(cross.v, 2)} m/s، وتأخر المحرك يُبقي الدفع مرتفعًا قليلًا. ولا يذهب بهذه السرعة قبل القمة إلا مقاومة الهواء وحد الكبح.`,
     });
   }
 
@@ -70,15 +71,15 @@ export function coach(run, o = {}) {
     const biasHint = (cfg.sensor?.bias || 0) !== 0;
     out.push({
       id: 'offset', t: s.t - 1, weight: 4,
-      text: `In the final stretch Kestrel sat ${fmt(Math.abs(fe), 2)} ${unitY} ${fe > 0 ? 'below' : 'above'} the target, barely moving. With the gap steady, what is holding it there?`,
+      text: `في آخر الطيرة استقر ${who} ${fe > 0 ? 'دون' : 'فوق'} الهدف بـ ${fmt(Math.abs(fe), 2)} ${unitY} لا يكاد يتحرك. والفجوة ثابتة، فما الذي يُبقيه هناك؟`,
       hints: [
-        `Read the bars at the end: P = ${sgn(s.P, 2)}, I = ${sgn(s.I, 2)}, D = ${sgn(s.D, 2)} ${unitU}.`,
-        satNow ? `The thrust gauge is pinned at ${fmt(p.uMax, 1)} ${unitU}.` : c.Ki > 0 && c.useI !== false ? `I is still changing slowly; give it longer or more Ki.` : `With Memory off, only P can supply the extra force, and P needs a gap to push.`,
+        `اقرأ الأشرطة في النهاية: $P = ${fmt(s.P, 2)}$، $I = ${fmt(s.I, 2)}$، $D = ${fmt(s.D, 2)}$ ${unitU}.`,
+        satNow ? `مقياس الدفع ملتصق بحدّه ${fmt(p.uMax, 1)} ${unitU}.` : c.Ki > 0 && c.useI !== false ? `ما زال $I$ يتغير ببطء: أمهِله أو زِد $K_i$.` : `والتكامل معطّل، فلا يقدّم القوة الزائدة إلا $P$، و$P$ لا يدفع إلا بفجوة.`,
       ],
-      experiment: `Several causes fit “low”: a load that P-only needs a gap to carry, a motor at its limit, or a sensor that reads high. Smallest test: check the thrust gauge (limit?) and compare the measured and true height (sensor?).`,
-      solution: satNow ? `The motor is at its limit: no controller change can add force. Lighten the load or lower the target.`
-        : biasHint ? `The controller holds the measured height on target; the sensor reads ${fmt(cfg.sensor.bias, 2)} m high, so the true height sits that far low.`
-        : `P-only balance: the extra push P = Kp·gap must equal the unbalanced load, so gap = load / Kp = ${fmt(Math.abs(s.P), 2)} / ${fmt(c.Kp, 2)} ≈ ${fmt(Math.abs(fe), 2)} ${unitY}. Integral action can supply that force at zero gap.`,
+      experiment: `للانخفاض أسباب عدّة: حملٌ لا يحمله التناسبي إلا بفجوة، أو مشغّل عند حدّه، أو حساس يقرأ أعلى من الحقيقة. وأصغر تجربة: انظر في مقياس الدفع (هل بلغ الحد؟) وقارن الارتفاع المقيس بالحقيقي (هل الحساس منحاز؟).`,
+      solution: satNow ? `المشغّل عند حدّه، فلا يزيد القوةَ تغييرٌ في المتحكم. خفّف الحمل أو أنزِل الهدف.`
+        : biasHint ? `يمسك المتحكم الارتفاعَ المقيس على الهدف، والحساس يقرأ أعلى بـ ${fmt(cfg.sensor.bias, 2)} m، فيستقر الارتفاع الحقيقي دونه بهذا القدر.`
+        : `توازن التناسبي وحده: الدفع الزائد $P = K_p\,e$ يساوي الحمل غير المعادَل، فالفجوة $e = L/K_p = ${fmt(Math.abs(s.P), 2)}/${fmt(c.Kp, 2)} \approx ${fmt(Math.abs(fe), 2)}$ ${unitY}. والتكامل يقدّم هذه القوة والفجوة صفر.`,
     });
   }
 
@@ -88,15 +89,15 @@ export function coach(run, o = {}) {
   const forced = (cfg.disturbances || []).some((d) => d.type === 'sine' || d.type === 'sensorSine');
   if (forced && osc.sustained) out.push({
     id: 'forced', t: log.at(-1).t - osc.period, weight: 3,
-    text: `Kestrel swings every ${fmt(osc.period, 2)} s because the storm pushes every ${fmt(osc.period, 2)} s: this is the forced response of a stable loop, not instability. How much of the push gets through depends on |Y/L| at that frequency.`,
-    hints: ['Compare the swing period with the gust frequency.', 'Look up the gust frequency on the Bode plot of the load response.'],
-    solution: 'More loop gain at the gust frequency (Kp, Ki) shrinks |S| there and the swing with it — at a cost in noise and margin.',
+    text: `يتأرجح ${who} كل ${fmt(osc.period, 2)} s لأن العاصفة تدفعه كل ${fmt(osc.period, 2)} s: هذه استجابة قسرية لحلقة مستقرة، لا عدم استقرار. وما ينفذ من الدفع يتعلّق بـ $|Y/L|$ عند هذا التردد.`,
+    hints: ['قارن دور التأرجح بتردد الهبّة.', 'ابحث عن تردد الهبّة في مخطط بودي لاستجابة الحمل.'],
+    solution: 'زيادة كسب الحلقة عند تردد الهبّة ($K_p$، $K_i$) تُصغِّر $|S|$ هناك فيصغر التأرجح، والثمن ضجيج أكثر وهامش أقل.',
   });
   else if (osc.sustained) out.push({
     id: 'oscillation', t: log.at(-1).t - osc.period, weight: 4.5,
-    text: `At the end it is still swinging every ${fmt(osc.period, 2)} s and the swings are ${osc.growing ? 'growing' : 'not shrinking'} (ratio ${fmt(osc.ratio, 2)}). What in the loop arrives too late to stop each swing?`,
-    hints: [`Compare the timing of the P trace with the true height near the last peaks.`, `Motor lag, delay and slow sampling all add phase lag; high gain makes the loop respond to stale information.`],
-    solution: `The loop gain is high enough that, with the lag in the motor${cfg.actuator?.delay ? ', the relay delay' : ''}${c.h > 0.03 ? ' and the slow sampling' : ''}, each correction arrives in phase with the next swing. Lower Kp, add damping, or remove lag.`,
+    text: `ما زال يتأرجح في النهاية كل ${fmt(osc.period, 2)} s، والتأرجحات ${osc.growing ? 'تكبر' : 'لا تصغر'} (النسبة ${fmt(osc.ratio, 2)}). ما الذي يصل في الحلقة متأخرًا فلا يوقف كل تأرجح؟`,
+    hints: [`قارن توقيت منحنى $P$ بالارتفاع الحقيقي قرب القمم الأخيرة.`, `تأخر المحرك والتأخر الميت وبطء أخذ العيّنات كلها تزيد تأخر الطور، والكسب العالي يجعل الحلقة تستجيب لمعلومة قديمة.`],
+    solution: `كسب الحلقة عالٍ حتى صار كل تصحيح، مع تأخر المحرك${cfg.actuator?.delay ? ' وتأخر المرحِّل' : ''}${c.h > 0.03 ? ' وبطء أخذ العيّنات' : ''}، يصل موافقًا للتأرجح التالي. أنقِص $K_p$ أو زِد التخميد أو أزِل التأخر.`,
   });
 
   // 6. Noise chatter
@@ -104,9 +105,9 @@ export function coach(run, o = {}) {
   const roughY = M.roughness(log, 'y');
   if ((cfg.sensor?.noise || 0) > 0 && roughU > 0.3) out.push({
     id: 'chatter', t: log[Math.floor(log.length * 0.6)].t, weight: 2 + roughU,
-    text: `Between samples the motor command jumped by about ${fmt(roughU, 2)} ${unitU} (rms) while the true height moved only ${fmt(roughY * 1000, 2)} mm per sample. Which term turns altimeter jitter into motor chatter?`,
-    hints: [`Compare the D trace with the P trace in the terms panel.`, `D uses the change in measured height divided by a short time: tiny jitter / small h = big numbers.`],
-    solution: `D ∝ Δyₘ/h amplifies measurement noise by roughly Kd·σ·√2/(Tf + h). A longer derivative filter or a smaller Kd cuts it, at the cost of braking later.`,
+    text: `قفز أمر المحرك بين العيّنات نحو ${fmt(roughU, 2)} ${unitU} (جذر متوسط المربعات)، والارتفاع الحقيقي لم يتحرك إلا ${fmt(roughY * 1000, 2)} mm في العيّنة. أيُّ حدٍّ يحوّل رجفة الحساس إلى ارتجاج المحرك؟`,
+    hints: [`قارن منحنى $D$ بمنحنى $P$ في لوحة الحدود.`, `يقسم $D$ تغيّرَ القياس على زمن قصير: رجفة صغيرة على $h$ صغير تساوي عددًا كبيرًا.`],
+    solution: `لأن $D \propto \Delta y_m / h$ فهو يكبّر ضجيج القياس بنحو $K_d\,\sigma\sqrt{2}/(T_f + h)$. ويقلّله مرشّح أطول أو $K_d$ أصغر، والثمن كبح متأخر.`,
   });
 
   // 7. Derivative kick
@@ -114,19 +115,19 @@ export function coach(run, o = {}) {
   for (const st of steps) {
     const w = log.filter((q) => q.t >= st.t && q.t < st.t + 3 * c.h + 1e-9);
     const big = Math.max(...w.map((q) => Math.abs(q.D)));
-    if (big > 5) { out.push({ id: 'kick', t: st.t, weight: 3, text: `At ${fmt(st.t, 2)} s the target jumped and D spiked to ${fmt(big, 1)} ${unitU} before Kestrel had moved. What did D react to?`, hints: ['Is the derivative acting on the error or on the measurement?', 'The error changed instantly when the target stepped; the height did not.'], solution: 'Derivative on error differentiates the target step itself — a “derivative kick”. Derivative on measurement ignores target steps and only brakes real motion.' }); break; }
+    if (big > 5) { out.push({ id: 'kick', t: st.t, weight: 3, text: `عند ${fmt(st.t, 2)} s قفز الهدف فقفز $D$ إلى ${fmt(big, 1)} ${unitU} قبل أن يتحرك ${who}. لأي شيء استجاب $D$؟`, hints: ['أيعمل التفاضل على الخطأ أم على القياس؟', 'تغيّر الخطأ في الحال لمّا قفز الهدف، والارتفاع لم يتغير.'], solution: 'التفاضل على الخطأ يشتق قفزة الهدف نفسها، وهذه «ركلة التفاضل» (derivative kick). والتفاضل على القياس لا يرى قفزات الهدف، ولا يكبح إلا حركة حقيقية.' }); break; }
   }
 
   // 8. Too slow for a deadline
   if (o.deadline != null && o.holdOk === false && !out.some((x) => ['ceiling', 'oscillation', 'offset'].includes(x.id))) {
     const s = M.at(log, o.deadline);
     out.push({ id: 'slow', t: o.deadline, weight: 2.5,
-      text: `At the ${fmt(o.deadline, 1)} s deadline Kestrel was ${fmt(Math.abs(s.r - s.y), 2)} ${unitY} from the target, moving at ${sgn(s.v, 2)} m/s. What made it arrive late?`,
-      hints: ['Look at how big D was during the climb compared with P.', 'A strong brake opposes every bit of speed — including the speed you need to get there.'],
-      solution: 'Damping slows the approach. Less brake (or more push with enough brake) arrives sooner; the arch decides how far you can go.' });
+      text: `عند انقضاء المهلة (${fmt(o.deadline, 1)} s) كان ${who} على ${fmt(Math.abs(s.r - s.y), 2)} ${unitY} من الهدف، وسرعته ${sgn(s.v, 2)} m/s. ما الذي أخّره؟`,
+      hints: ['انظر كم كان $D$ في أثناء الصعود موازنةً بـ $P$.', 'الكبح القوي يعارض كل سرعة، حتى السرعة التي تحتاجها لتصل.'],
+      solution: 'التخميد يُبطئ الاقتراب. فكبحٌ أقل (أو دفع أكثر مع كبح كافٍ) يُوصلك أسرع، والقوس هو الذي يحدّ كم تذهب في ذلك.' });
   }
 
   out.sort((a, b) => b.weight - a.weight);
-  if (!out.length) out.push({ id: 'clean', t: log.at(-1).t, weight: 0, text: o.clean ?? 'Clean flight. Could you predict what one change would do before you try it?', hints: [], solution: '' });
+  if (!out.length) out.push({ id: 'clean', t: log.at(-1).t, weight: 0, text: o.clean ?? 'طيرة نظيفة. أتقدر أن تتنبأ بأثر تغيير واحد قبل أن تجربه؟', hints: [], solution: '' });
   return { top: out[0], all: out };
 }

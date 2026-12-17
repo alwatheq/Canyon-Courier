@@ -16,7 +16,7 @@
 // A disabled term contributes exactly zero and, for I, stops integrating (its stored value is held).
 
 export const CTRL_DEFAULTS = Object.freeze({
-  mode: 'auto',            // 'auto' | 'manual'
+  mode: 'auto',            // 'auto' | 'manual' | 'relay' (on/off, with optional hysteresis)
   structure: 'pid',        // 'pid' | 'cascade'
   Kp: 0, Ki: 0, Kd: 0,
   useP: true, useI: true, useD: true,
@@ -34,6 +34,9 @@ export const CTRL_DEFAULTS = Object.freeze({
   // cascade: outer altitude P(+I) → velocity request; inner velocity PI → thrust
   KpO: 2, KiO: 0, vMax: 2.5, KpV: 4, KiV: 4,
   manualDelta: 0,          // manual mode: command above/below hover bias
+  // relay mode (book §3.2 on/off control, §6.5 relay auto-tuning): u = hover ± relayD, switching
+  // when e leaves the band ±relayHyst. relayHi/relayLo, when set, give the two levels directly.
+  relayD: 1, relayHyst: 0, relayHi: null, relayLo: null,
   bumpless: true,          // manual→auto: preload I so the command does not jump
   bug: null,               // chapter 7 repair puzzle: 'noH' = integral update missing its h factor
 });
@@ -84,6 +87,15 @@ export function ctrlStep(c, st, r, ym, bias, lim) {
   }
 
   let u;
+  if (c.mode === 'relay') {
+    if (st.relaySign === undefined) st.relaySign = e >= 0 ? 1 : -1;
+    if (e > c.relayHyst) st.relaySign = 1; else if (e < -c.relayHyst) st.relaySign = -1;
+    const on = st.relaySign > 0;
+    uRaw = on ? (c.relayHi ?? hover + ff + c.relayD) : (c.relayLo ?? hover + ff - c.relayD);
+    u = clamp(uRaw, uMin, uMax);
+    st.lastU = u;
+    return { e, P: uRaw - hover - ff, I: 0, D: 0, ff, hover, uRaw, u, rEff: rr, vhat: st.vhat, vRef, sat: u !== uRaw, sc, relay: st.relaySign };
+  }
   if (c.mode === 'manual') {
     uRaw = hover + ff + c.manualDelta;
     u = clamp(uRaw, uMin, uMax);
