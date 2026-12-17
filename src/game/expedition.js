@@ -44,7 +44,7 @@ export function checkContract(c, log) {
   const hd = M.hold(log, c.r, c.band, c.hold, c.deadline, c.t0 ?? 0);
   out.push({ id: 'hold', ok: hd.ok, label: `hold ±${c.band} m of ${c.r} m for ${c.hold} s, done by ${c.deadline} s`, value: hd.ok ? hd.end : null });
   if (c.ceiling) { const pk = M.peak(log, { t1: c.ceiling.t1 }); out.push({ id: 'ceiling', ok: pk.y <= c.ceiling.y, label: `stay under the ${c.ceiling.y} m overhang until ${c.ceiling.t1} s`, value: pk.y }); }
-  if (c.floorY != null) { const tr = M.trough(log, { t0: c.floorT0 ?? 0 }); out.push({ id: 'floor', ok: tr.y >= c.floorY, label: `never below ${c.floorY} m${c.floorT0 ? ` after ${c.floorT0} s` : ''}`, value: tr.y }); }
+  if (c.floorY != null) { const tr = M.trough(log, { t0: c.floorT0 ?? 0 }); /* null when the log ends before floorT0 (plan() passes a 2-sample dummy log) */ out.push({ id: 'floor', ok: (tr?.y ?? Infinity) >= c.floorY, label: `never below ${c.floorY} m${c.floorT0 ? ` after ${c.floorT0} s` : ''}`, value: tr?.y ?? null }); }
   if (c.uStd) { const sd = M.stdIn(log, 'u', c.uStd.t0, Infinity); out.push({ id: 'ustd', ok: sd <= c.uStd.max, label: `thrust jitter (std) ≤ ${c.uStd.max} N after ${c.uStd.t0} s`, value: sd }); }
   return { ok: out.every((x) => x.ok), items: out };
 }

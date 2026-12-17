@@ -105,3 +105,11 @@ test('replaying one preset does not win: fixed presets on a fixed route tier (se
   assert.ok(wins <= Math.ceil(runs * 0.05), `preset wins ${wins}/${runs}`);
   assert.equal(skilled, 8);
 });
+
+test('checkContract on a pickup contract with a log shorter than floorT0 does not throw (plan screen dummy log)', () => {
+  const c = { r: 1.8, band: 0.1, hold: 1.5, deadline: 7, t0: 2, floorY: 1.5, floorT0: 2 };
+  const r = E.checkContract(c, [{ t: 0, y: 0, u: 0 }, { t: 1, y: 0, u: 0 }]);
+  const floor = r.items.find((i) => i.id === 'floor');
+  assert.equal(floor.label, 'never below 1.5 m after 2 s');
+  assert.equal(floor.value, null);
+});
