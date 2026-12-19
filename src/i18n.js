@@ -11,8 +11,10 @@ export const LANG = read() === 'en' ? 'en' : 'ar';
 export const L = (ar, en) => (LANG === 'en' ? en : ar);
 
 export function setLang(lang) {
-  try { localStorage.setItem('cc-lang', lang); } catch { /* storage blocked: the URL still carries it */ }
   const u = new URL(location.href);
+  // Reload when storage holds the choice and no ?lang overrides it: hosts that embed the game in a
+  // frame may not allow navigating to a new query string.
+  try { localStorage.setItem('cc-lang', lang); if (!u.searchParams.has('lang')) { location.reload(); return; } } catch { /* storage blocked: the URL carries it */ }
   u.searchParams.set('lang', lang);
   location.href = u.href;
 }

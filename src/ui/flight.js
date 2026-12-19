@@ -18,12 +18,13 @@ export class FlightSession {
     this.manualDelta = 0;
   }
 
-  load(cfg, { freeze = null, label = null, keepGhost = true, stopWhen = undefined } = {}) {
+  load(cfg, { freeze = null, label = null, keepGhost = true, stopWhen = undefined, events = [] } = {}) {
     this.cfg = JSON.parse(JSON.stringify(cfg));
     this.freeze = freeze; this.label = label; this.originalFreeze = freeze;
     if (stopWhen !== undefined) this.stopWhen = stopWhen;
-    this.events = [];
-    this.sim = createSim(this.cfg, []);
+    // events: recorded inputs to replay (the Workshop replays the player's own hand flying).
+    this.replay = events; this.events = events.map((e) => ({ ...e }));
+    this.sim = createSim(this.cfg, this.events.map((e) => ({ ...e })));
     this.sim.step();                // sample 0: the pad state is visible before launch
     this.status = 'ready'; this.acc = 0; this.scrubK = null; this.frozenAt = null;
     this.branchInfo = null;
@@ -50,7 +51,7 @@ export class FlightSession {
   pause() { if (this.status === 'flying') { this.status = 'paused'; this.onChange('pause'); } }
   toggle() { if (this.status === 'flying') this.pause(); else this.launch(); }
 
-  retry() { this.load(this.cfg, { freeze: this.originalFreeze, label: this.label }); }
+  retry() { this.load(this.cfg, { freeze: this.originalFreeze, label: this.label, events: this.replay }); }
   freshWeather() {
     const cfg = { ...this.cfg, seed: (this.cfg.seed ?? 1) + 101 };
     if (cfg.weather) cfg.weather = { ...cfg.weather, seed: (cfg.weather.seed ?? 7) + 101, gustRate: this.cfg.weather?.gustRateOriginal ?? cfg.weather.gustRate };

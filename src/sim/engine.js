@@ -178,6 +178,7 @@ export function createSim(cfgIn, eventsIn = []) {
       P: out.P, I: out.I, D: out.D, ff: out.ff, hover: out.hover, uRaw: out.uRaw, u: out.u,
       uAct: uActive, load: load0, sat: out.sat, mode: ctrl.mode, vhat: out.vhat, vRef: out.vRef, relay: out.relay,
       a: P.accel(x, load0, params), ground, payload: params.payload ?? 0,
+      ...(out.g ? { g: out.g } : {}),
       ...(out.ov ? { z: out.ov.z, zSp: ctrl.zSp ?? 0, uMain: out.ov.uMain, uLim: out.ov.uLim, Iz: out.ov.Iz, active: out.ov.active } : {}),
       ...(!out.ov && cfg.meta.logAux && P.aux ? { z: P.aux(x) } : {}),   // the auxiliary output, logged on request only
     });

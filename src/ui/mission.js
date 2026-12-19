@@ -19,7 +19,7 @@ export class MissionScreen {
     app.progress.touchMission(mission.id);
     // Seeded per attempt: transfer cases are fresh each time, but reproducible from the attempt number.
     const rng = createRng(hashSeed(mission.id, attempt));
-    this.ctx = { vars: mission.vars ? mission.vars(rng) : {}, runs: [], picks: {}, store: {}, rng, attempt, flags: {} };
+    this.ctx = { vars: mission.vars ? mission.vars(rng) : {}, runs: [], picks: {}, store: {}, rng, attempt, flags: {}, progress: app.progress };
   }
 
   mount(root) {
